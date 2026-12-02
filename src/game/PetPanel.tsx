@@ -220,28 +220,28 @@ export function PetPanel() {
                 <span className="nm">{stageLabel(pet.sp, t)}</span>
                 <span className="gd">{t === 0 ? '' : `집 ${EVOLVE_HOUSE[t - 1]}단계`}</span>
                 <span className="co">
-                  {t === 0 || state === 'done' || state === 'cur' ? '' : `🌰${EVOLVE_COST_PET[t - 1]} · ${Math.round(EVOLVE_CHANCE[t - 1] * 100)}%`}
+                  {t === 0 || state === 'done' || state === 'cur' ? '' : `💰${EVOLVE_COST_PET[t - 1]} · ${Math.round(EVOLVE_CHANCE[t - 1] * 100)}%`}
                 </span>
               </li>
             )
           })}
         </ol>
         <p className="armory-note">
-          먹이는 하루에 한 번, <b>오늘의 학습을 {FEED_NEED_SCORE}문제 이상 맞힌 날</b>에만 줄 수 있어요. 진화는 도토리를 내고 확률로 성공해요. 실패해도 펫은 그대로고, 다음엔 확률이 조금 올라가요. 🐾 아동부터는 보스를 잡을 때 공격이 조금 세져요 (아동 +5% · 청소년 +10% · 성체 +15%).
+          먹이는 하루에 한 번, <b>오늘의 학습을 {FEED_NEED_SCORE}문제 이상 맞힌 날</b>에만 줄 수 있어요. 진화는 엽전을 내고 확률로 성공해요. 실패해도 펫은 그대로고, 다음엔 확률이 조금 올라가요. 🐾 아동부터는 보스를 잡을 때 공격이 조금 세져요 (아동 +5% · 청소년 +10% · 성체 +15%).
         </p>
 
         {confirm === 'evolve' && !maxed && (
           <div className="armory-confirm">
             <div>
-              <small>진화는 실패할 수도 있어요. 도토리는 돌려받지 못해요</small>
+              <small>진화는 실패할 수도 있어요. 엽전은 돌려받지 못해요</small>
               <b>
-                ‘{stageLabel(pet.sp, pet.st + 1)}’ 진화 <em>🌰 {cost.toLocaleString()}</em>
+                ‘{stageLabel(pet.sp, pet.st + 1)}’ 진화 <em>💰 {cost.toLocaleString()}</em>
               </b>
               <small>
                 성공 확률 <b style={{ display: 'inline', fontSize: 'inherit' }}>{chance}%</b>
                 {pet.pity > 0 ? ` (실패 ${pet.pity}번 → +${Math.round(PITY_STEP * pet.pity * 100)}%p 보너스)` : ''}
               </small>
-              {coins < cost && <small className="poor">도토리가 {(cost - coins).toLocaleString()}개 모자라요</small>}
+              {coins < cost && <small className="poor">엽전이 {(cost - coins).toLocaleString()}개 모자라요</small>}
             </div>
             <div className="armory-confirm-btns">
               <button type="button" className="go" disabled={coins < cost} onClick={() => evolve()}>
@@ -286,7 +286,7 @@ export function PetPanel() {
                 disabled={!chk.ok}
                 onClick={() => setConfirm('evolve')}
               >
-                {chk.ok ? `✨ 진화하기 · 🌰 ${cost.toLocaleString()} · ${chance}%` : chk.why}
+                {chk.ok ? `✨ 진화하기 · 💰 ${cost.toLocaleString()} · ${chance}%` : chk.why}
               </button>
             </>
           )}
@@ -294,7 +294,7 @@ export function PetPanel() {
             보내기
           </button>
         </div>
-        <p className="armory-coins">내 도토리 🌰 {coins.toLocaleString()}</p>
+        <p className="armory-coins">내 엽전 💰 {coins.toLocaleString()}</p>
       </div>
     </div>
   )

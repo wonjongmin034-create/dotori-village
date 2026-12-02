@@ -172,3 +172,93 @@ export function Clouds({ night }: { night: number }) {
     </>
   )
 }
+
+/* ---------- 수평선: 멀리 보이는 섬들과 낮게 깔린 구름 (안개에 살짝 묻혀 깊이감이 난다) ---------- */
+const FAR_ISLES: { a: number; r: number; s: number; peak?: boolean }[] = [
+  { a: -2.6, r: 117, s: 1.02, peak: true },
+  { a: -2.1, r: 129, s: 0.68 },
+  { a: -1.75, r: 121, s: 1.27 },
+  { a: -1.25, r: 135, s: 0.85, peak: true },
+  { a: -0.85, r: 123, s: 0.77 },
+  { a: -0.45, r: 131, s: 1.10 },
+  { a: 0.35, r: 137, s: 0.77, peak: true },
+  { a: 2.75, r: 133, s: 0.94 },
+]
+export function Horizon({ night, haze }: { night: number; haze: THREE.Color }) {
+  // 안개 끝보다 멀리 있어서 안개 대신 미리 하늘빛을 섞어 둔다 (멀수록 흐릿하게)
+  const tint = (hex: string) => '#' + new THREE.Color(hex).lerp(haze, 0.42).getHexString()
+  const green = tint(night > 0.5 ? '#3d5f5a' : '#5fa860')
+  const dark = tint(night > 0.5 ? '#304a48' : '#3f8450')
+  const rock = tint(night > 0.5 ? '#55607a' : '#7f8f9c')
+  const sand = tint(night > 0.5 ? '#6a6f88' : '#efe0b0')
+  return (
+    <group>
+      {FAR_ISLES.map((it, i) => {
+        const x = Math.cos(it.a) * it.r
+        const z = Math.sin(it.a) * it.r
+        const s = it.s * 4
+        return (
+          <group key={i} position={[x, -0.6, z]} scale={s}>
+            <mesh position={[0, 0.05, 0]}>
+              <cylinderGeometry args={[2.3, 2.6, 0.2, 14]} />
+              <meshToonMaterial color={sand} fog={false} />
+            </mesh>
+            <mesh position={[0, 0.25, 0]} scale={[1, 0.55, 1]}>
+              <sphereGeometry args={[2, 12, 8]} />
+              <meshToonMaterial color={green} fog={false} />
+            </mesh>
+            <mesh position={[0.9, 0.35, 0.4]} scale={[1, 0.7, 1]}>
+              <sphereGeometry args={[1.2, 10, 8]} />
+              <meshToonMaterial color={dark} fog={false} />
+            </mesh>
+            {it.peak && (
+              <mesh position={[-0.5, 1.4, -0.3]}>
+                <coneGeometry args={[1.3, 2.6, 7]} />
+                <meshToonMaterial color={rock} fog={false} />
+              </mesh>
+            )}
+          </group>
+        )
+      })}
+    </group>
+  )
+}
+
+// 수평선 위에 낮게 깔린 구름 띠 (멀리서 천천히 흐른다)
+export function HorizonClouds({ night, haze }: { night: number; haze: THREE.Color }) {
+  const g = useRef<THREE.Group>(null)
+  const puffs = useMemo(() => {
+    let a = 4242
+    const rnd = () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296)
+    const out: { p: [number, number, number]; s: [number, number, number] }[] = []
+    for (let i = 0; i < 6; i++) {
+      const ang = -Math.PI * (0.1 + 0.8 * (i / 5)) + (rnd() - 0.5) * 0.2
+      const r = 165 + rnd() * 20
+      const cx = Math.cos(ang) * r
+      const cz = Math.sin(ang) * r
+      const k = 2 + Math.floor(rnd() * 3)
+      const cy = 16 + rnd() * 10
+      for (let j = 0; j < k; j++) {
+        const s = 4 + rnd() * 3.5
+        out.push({ p: [cx + (j - k / 2) * 6 + rnd() * 3, cy + rnd() * 2, cz + rnd() * 4], s: [s * 1.5, s * 0.6, s] })
+      }
+    }
+    return out
+  }, [])
+  useFrame((_, dt) => {
+    if (g.current) g.current.rotation.y += Math.min(dt, 0.1) * 0.004
+  })
+  // 노을 · 밤에는 하늘빛이 구름에 물든다
+  const tint = night > 0.5 ? '#7d86b8' : '#' + new THREE.Color('#ffffff').lerp(haze, 0.35).getHexString()
+  return (
+    <group ref={g}>
+      <Instances limit={puffs.length} range={puffs.length}>
+        <icosahedronGeometry args={[1, 1]} />
+        <meshBasicMaterial color={tint} fog={false} transparent opacity={0.85} depthWrite={false} />
+        {puffs.map((p, i) => (
+          <Instance key={i} position={p.p} scale={p.s} />
+        ))}
+      </Instances>
+    </group>
+  )
+}

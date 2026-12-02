@@ -120,7 +120,7 @@ export function TeacherSheets({
     const sub = sheet.subs.find((s) => s.student === student)
     const give = async (amt: number) => {
       await teacherGrant(classCode, [student], amt, `학습지: ${sheet.title}`)
-      flash(`${student}에게 +${amt} 도토리`)
+      flash(`${student}에게 +${amt} 엽전`)
     }
     return (
       <SheetViewer
@@ -144,11 +144,11 @@ export function TeacherSheets({
         }
         footer={
           <div className="sheet-submit">
-            <span className="sheet-status">{student}에게 도토리 주기</span>
+            <span className="sheet-status">{student}에게 엽전 주기</span>
             <div className="sheet-grant">
               {[1, 3, 5, 10].map((n) => (
                 <button key={n} type="button" onClick={() => void give(n)}>
-                  🌰 +{n}
+                  💰 +{n}
                 </button>
               ))}
             </div>

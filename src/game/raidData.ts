@@ -55,9 +55,9 @@ export const RAID_DMG = [0, 2, 3, 4] // 난이도별로 정답을 맞혔을 때�
 export const RAID_LUCK_DMG = 6 // 가위바위보·홀짝에서 이겼을 때의 피해
 
 /* ---------- 보상 ---------- */
-export const RAID_REWARD_CLEAR = 150 // 거인을 쓰러뜨리면 함께 싸운 모두가 받는 도토리
-export const RAID_REWARD_MVP = 100 // 이번 도전에서 가장 많이 공격한 사람(MVP)이 더 받는 도토리
-export const RAID_REWARD_PHASE = 10 // (못 깼을 때) 넘긴 페이즈마다 위로로 받는 도토리
+export const RAID_REWARD_CLEAR = 150 // 거인을 쓰러뜨리면 함께 싸운 모두가 받는 엽전
+export const RAID_REWARD_MVP = 100 // 이번 도전에서 가장 많이 공격한 사람(MVP)이 더 받는 엽전
+export const RAID_REWARD_PHASE = 10 // (못 깼을 때) 넘긴 페이즈마다 위로로 받는 엽전
 export const RAID_REWARD_PHASE_MAX = 30
 // 레이드를 쓰러뜨린 횟수에 따른 칭호 — 이름 옆에 색깔 글자로 붙는다. 가장 높은 것 하나만 보인다.
 export const RAID_TITLES: { at: number; text: string; color: string }[] = [

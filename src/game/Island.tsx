@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { RoundedBox } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -6,6 +6,8 @@ import { useVillage, landHalf, viewItems } from './store'
 import { toonGradient } from './toon'
 import { useGfx, type GfxLevel } from './gfx'
 import { Water } from './Water'
+import { skyLive } from './SkyDome'
+import { Fireflies } from './sinryeongModels'
 
 /* ---------- 바람 ---------- */
 // 풀·꽃·야자잎이 같은 시계로 살랑인다. 위치(instanceMatrix)마다 위상이 달라서 물결처럼 번진다.
@@ -91,7 +93,7 @@ const DENSITY: Record<GfxLevel, { tuft: number; dens: number; flower: number; bu
   low: { tuft: 100, dens: 0.6, flower: 14, bush: 3, palm: 2 },
 }
 
-// 높이 → 야자수 잎/줄기용 행렬
+// 높이 → 바닷가 해송(곰솔) 솔잎/줄기용 행렬
 const _m = new THREE.Matrix4()
 const _q = new THREE.Quaternion()
 const _e = new THREE.Euler()
@@ -154,16 +156,18 @@ function palmMatrices(half: number, n: number) {
     const topX = x + Math.cos(yaw) * px
     const topZ = z - Math.sin(yaw) * px
     const topY = base + py
-    // 잎: 사방으로 늘어지는 일곱 장
-    const count = 7
-    for (let f = 0; f < count; f++) {
-      const a = yaw + (f / count) * Math.PI * 2 + rng() * 0.3
-      const droop = 1.25 + rng() * 0.35 // 클수록 많이 처진다
-      _e.set(0, a, -(Math.PI / 2 + droop - 1.2), 'YXZ')
+    // 솔잎: 우산처럼 납작한 덩어리 세 개 (꼭대기 하나 + 옆으로 뻗은 둘)
+    const pads: [number, number, number, number][] = [
+      [0, 0.12, 0, 1],
+      [0.55, -0.32, 0.9 + rng() * 0.6, 0.72],
+      [0.5, -0.5, -0.9 - rng() * 0.6, 0.62],
+    ]
+    for (const [off, dy, ang, k] of pads) {
+      const a = yaw + ang
+      _e.set(0, a, 0, 'YXZ')
       _q.setFromEuler(_e)
-      // 원뿔은 가운데가 중심이라, 뿌리가 줄기 끝에 닿도록 축 방향으로 반 길이만큼 민다
-      _v.set(0, 0.7 * sc, 0).applyQuaternion(_q).add(_s.set(topX, topY + 0.1, topZ))
-      _s.set(0.45 * sc, sc, 1.3 * sc)
+      _v.set(topX + Math.cos(a) * off * sc, topY + dy * sc, topZ - Math.sin(a) * off * sc)
+      _s.set(1.15 * k * sc, 0.38 * k * sc, 0.95 * k * sc)
       _m.compose(_v, _q, _s)
       fronds.push({ x: 0, y: 0, z: 0, m: _m.clone() })
     }
@@ -183,8 +187,8 @@ function Detail({ half }: { half: number }) {
   const bladeMat = useMemo(() => windToon('blade', 0.07), [])
   const headMat = useMemo(() => windToon('head', 0.05), [])
   const frondMat = useMemo(() => {
-    const m = windToon('frond', 0.1)
-    m.color.set('#58b05a')
+    const m = windToon('frond', 0.04)
+    m.color.set('#2f6b3f')
     return m
   }, [])
 
@@ -247,16 +251,148 @@ function Detail({ half }: { half: number }) {
         <meshToonMaterial gradientMap={toonGradient} color="#b3b8bd" />
       </Mass>
 
-      {/* 모래 위 야자수 */}
+      {/* 모래 위 해송 */}
       <Mass spots={palms.trunks} limit={DENSITY.high.palm * 4}>
         <cylinderGeometry args={[0.1, 0.14, 0.5, 6]} />
-        <meshToonMaterial gradientMap={toonGradient} color="#a8794a" />
+        <meshToonMaterial gradientMap={toonGradient} color="#8a4a2e" />
       </Mass>
       <Mass spots={palms.fronds} limit={DENSITY.high.palm * 7}>
-        <coneGeometry args={[0.2, 1.4, 4]} />
+        <icosahedronGeometry args={[0.7, 1]} />
         <primitive object={frondMat} attach="material" />
       </Mass>
     </group>
+  )
+}
+
+/* ---------- 잔디 윗면: 자연스러운 얼룩 · 클로버 점 · 가장자리 그늘 (셰이더라 아주 가볍다) ---------- */
+export const GRASS_GLSL = /* glsl */ `
+float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gNoise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), u.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+vec3 grassColor(vec2 p, float edge, vec3 dark, vec3 mid, vec3 light) {
+  float n = gNoise(p * 0.21) * 0.6 + gNoise(p * 0.8 + 7.3) * 0.4;
+  vec3 col = mix(dark, mid, smoothstep(0.22, 0.46, n));
+  col = mix(col, light, smoothstep(0.56, 0.74, n));
+  // 클로버 · 작은 꽃잎 같은 밝은 점
+  vec2 cell = floor(p * 5.0);
+  float sp = gHash(cell);
+  float d = length(fract(p * 5.0) - 0.5);
+  col = mix(col, light * 1.08, step(0.975, sp) * (1.0 - smoothstep(0.18, 0.3, d)));
+  // 섬 가장자리로 갈수록 살짝 어둡고 따뜻하게
+  col *= mix(0.86, 1.0, smoothstep(0.0, 1.1, edge));
+  return col;
+}`
+
+export function grassMaterial(half: number, colors: [string, string, string] = ['#549f42', '#76c254', '#9cd774']) {
+  const m = new THREE.MeshToonMaterial({ gradientMap: toonGradient, color: '#ffffff', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+  const [dark, mid, light] = colors.map((c) => new THREE.Color(c))
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uHalf = { value: half }
+    sh.uniforms.uDark = { value: dark }
+    sh.uniforms.uMid = { value: mid }
+    sh.uniforms.uLight = { value: light }
+    sh.vertexShader = 'varying vec3 vGw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGw = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    sh.fragmentShader =
+      'varying vec3 vGw;\nuniform float uHalf; uniform vec3 uDark; uniform vec3 uMid; uniform vec3 uLight;\n' +
+      GRASS_GLSL +
+      '\n' +
+      sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float gEdge = uHalf - max(abs(vGw.x), abs(vGw.z));
+        diffuseColor.rgb = grassColor(vGw.xz, gEdge, uDark, uMid, uLight);`,
+      )
+  }
+  m.customProgramCacheKey = () => `grass-${half}-${colors.join()}`
+  return m
+}
+
+function GrassTop({ half }: { half: number }) {
+  const mat = useMemo(() => grassMaterial(half), [half])
+  useEffect(() => () => mat.dispose(), [mat])
+  return (
+    <mesh position={[0, 0.016, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat} receiveShadow userData={{ noOutline: true }}>
+      <planeGeometry args={[half * 2 - 0.34, half * 2 - 0.34]} />
+    </mesh>
+  )
+}
+
+/* ---------- 나비: 섬 위를 팔랑팔랑 (보통·높음) ---------- */
+const BUTTERFLY_COLORS = ['#ffe066', '#ffffff', '#ffb3d1', '#9fd3ff', '#ffb066']
+function Butterflies({ half }: { half: number }) {
+  const level = useGfx((s) => s.level)
+  const n = level === 'high' ? 7 : 4
+  const list = useMemo(() => {
+    const rng = mulberry32(Math.round(half * 10) + 77)
+    return Array.from({ length: n }, (_, k) => ({
+      cx: (rng() * 2 - 1) * (half - 1.5),
+      cz: (rng() * 2 - 1) * (half - 1.5),
+      r: 1.2 + rng() * 2.2,
+      sp: 0.25 + rng() * 0.3,
+      ph: rng() * 10,
+      c: BUTTERFLY_COLORS[k % BUTTERFLY_COLORS.length],
+    }))
+  }, [half, n])
+  const refs = useRef<(THREE.Group | null)[]>([])
+  useFrame((s) => {
+    const t = s.clock.elapsedTime
+    list.forEach((b, k) => {
+      const g = refs.current[k]
+      if (!g) return
+      const a = t * b.sp + b.ph
+      const x = b.cx + Math.sin(a) * b.r
+      const z = b.cz + Math.sin(a * 1.7) * b.r * 0.6
+      g.position.set(x, 0.75 + Math.sin(t * 2.3 + b.ph) * 0.25, z)
+      g.rotation.y = Math.atan2(Math.cos(a) * b.r, Math.cos(a * 1.7) * 1.7 * b.r * 0.6)
+      const flap = Math.sin(t * 16 + b.ph) * 0.9
+      const [l, r] = g.children as THREE.Object3D[]
+      if (l) l.rotation.z = 0.3 + flap
+      if (r) r.rotation.z = -0.3 - flap
+    })
+  })
+  return (
+    <group>
+      {list.map((b, k) => (
+        <group key={k} ref={(el) => void (refs.current[k] = el)} scale={0.6}>
+          {[1, -1].map((sx) => (
+            <group key={sx}>
+              <mesh position={[sx * 0.11, 0, 0.02]} rotation={[-Math.PI / 2, 0, 0]} scale={[1, 1.25, 1]}>
+                <circleGeometry args={[0.11, 10]} />
+                <meshBasicMaterial color={b.c} side={THREE.DoubleSide} />
+              </mesh>
+              <mesh position={[sx * 0.08, 0, -0.1]} rotation={[-Math.PI / 2, 0, 0]}>
+                <circleGeometry args={[0.07, 8]} />
+                <meshBasicMaterial color={b.c} side={THREE.DoubleSide} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ))}
+    </group>
+  )
+}
+
+// 낮에는 나비, 해가 지면 반딧불이
+function IslandLife({ half }: { half: number }) {
+  const lite = useGfx((s) => s.level === 'low')
+  const day = useRef<THREE.Group>(null)
+  const night = useRef<THREE.Group>(null)
+  useFrame(() => {
+    if (day.current) day.current.visible = skyLive.night < 0.5
+    if (night.current) night.current.visible = skyLive.night >= 0.5
+  })
+  if (lite) return null
+  return (
+    <>
+      <group ref={day}>
+        <Butterflies half={half} />
+      </group>
+      <group ref={night} visible={false}>
+        <Fireflies n={Math.round(Math.min(30, 8 + half))} r={Math.max(3, half - 1.5)} />
+      </group>
+    </>
   )
 }
 
@@ -281,12 +417,14 @@ export function Island() {
         <meshToonMaterial gradientMap={toonGradient} color="#ecdcac" />
       </RoundedBox>
 
-      {/* 잔디 (윗면 y=0) */}
+      {/* 잔디 (윗면 y=0) — 둥근 테두리는 가장자리 색, 윗면은 얼룩진 잔디 */}
       <RoundedBox args={[w, 0.55, w]} radius={0.18} smoothness={3} position={[0, -0.26, 0]} receiveShadow>
-        <meshToonMaterial gradientMap={toonGradient} color="#79c556" />
+        <meshToonMaterial gradientMap={toonGradient} color="#62ab49" />
       </RoundedBox>
+      <GrassTop half={half} />
 
       <Detail half={half} />
+      <IslandLife half={half} />
     </group>
   )
 }

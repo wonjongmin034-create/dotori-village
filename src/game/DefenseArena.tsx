@@ -12,7 +12,7 @@ import { claimBox, useDef, type MonRow, type TowerRow } from './defState'
 import { BeastAltar, BeastMount } from './beastModels'
 import { AcornTree, BuildPad, HealAura, MonModel, MonsterDen, ShieldAura, SpecMark, TowerModel, KIND_COLOR, type MonAnim, type TowerAnim } from './defModels'
 
-// 수비대 3D 장면 — 바다 위의 섬 · 돌길 · 빈 터 · 큰 도토리 나무 · 몬스터 굴 · 탑 · 몬스터 · 공격 연출
+// 수비대 3D 장면 — 바다 위의 섬 · 돌길 · 빈 터 · 큰 신령나무 · 몬스터 굴 · 탑 · 몬스터 · 공격 연출
 export const PLAYER_COLORS = ['#e8524a', '#3a8fe0', '#3cb85a', '#f0b429']
 export const colorOf = (members: string[], n: string) => PLAYER_COLORS[Math.max(0, members.indexOf(n)) % 4]
 

@@ -975,16 +975,16 @@ export function MonModel({ kind, anim }: { kind: MonKind; anim: MonAnim }) {
   }
 }
 
-/* ====================== 도토리 나무 ====================== */
+/* ====================== 신령나무 (수호전에서 지키는 당산나무) ====================== */
 export function AcornTree({ hp, hitAt }: { hp: number; hitAt: { v: number } }) {
   const g = useRef<THREE.Group>(null)
   const leaves = useRef<(THREE.Mesh | null)[]>([])
   const sparks = useRef<(THREE.Mesh | null)[]>([])
   const hurt = 1 - Math.max(0, Math.min(1, hp))
-  // 황금빛 가을 도토리 나무 — 다칠수록 잎이 바래고 떨어진다
-  const leaf = new THREE.Color('#f2b63c').lerp(new THREE.Color('#8a7a62'), hurt * 0.8).getStyle()
-  const leaf2 = new THREE.Color('#e5892e').lerp(new THREE.Color('#7a6a52'), hurt * 0.8).getStyle()
-  const leaf3 = new THREE.Color('#9cc23e').lerp(new THREE.Color('#7a7a5a'), hurt * 0.8).getStyle()
+  // 짙푸른 당산나무 — 다칠수록 잎이 바래고 떨어진다
+  const leaf = new THREE.Color('#3f8a4a').lerp(new THREE.Color('#8a7a62'), hurt * 0.8).getStyle()
+  const leaf2 = new THREE.Color('#4f9c55').lerp(new THREE.Color('#7a6a52'), hurt * 0.8).getStyle()
+  const leaf3 = new THREE.Color('#62b064').lerp(new THREE.Color('#7a7a5a'), hurt * 0.8).getStyle()
   const emblem = useRef<THREE.Group>(null)
   useFrame((s) => {
     const t = s.clock.elapsedTime
@@ -1023,9 +1023,15 @@ export function AcornTree({ hp, hitAt }: { hp: number; hitAt: { v: number } }) {
         <Cyl p={[0, 1.2, 0]} r={0.62} r2={0.42} h={2.4} c="#7a5232" seg={10} />
         <Cyl p={[0.35, 2.2, 0]} r={0.16} r2={0.1} h={0.9} c="#7a5232" seg={8} rot={[0, 0, -0.8]} />
         <Cyl p={[-0.35, 2.3, 0.1]} r={0.15} r2={0.1} h={0.9} c="#7a5232" seg={8} rot={[0.2, 0, 0.8]} />
-        {/* 문과 창 (도토리 마을의 상징) */}
-        <Cyl p={[0, 0.5, 0.5]} r={0.24} h={0.06} c="#4a2e1a" seg={14} rot={[PI / 2 - 0.15, 0, 0]} />
-        <Ball p={[0.12, 0.45, 0.56]} r={0.03} c={GOLD} seg={6} />
+        {/* 금줄 + 오색천 */}
+        <mesh position={[0, 1.1, 0]} rotation={[PI / 2, 0, 0]}>
+          <torusGeometry args={[0.6, 0.05, 5, 24]} />
+          <Toon color="#d9b468" />
+        </mesh>
+        {Array.from({ length: 10 }, (_, i) => {
+          const a = (i / 10) * PI * 2
+          return <Bx key={i} p={[Math.cos(a) * 0.63, 0.86, Math.sin(a) * 0.63]} s={[0.1, 0.45, 0.012]} c={['#e04a3a', '#f2c14e', '#3b6fb6', '#2f8f6f', '#ffffff'][i % 5]} rot={[0, -a + PI / 2, 0]} />
+        })}
         {/* 잎 */}
         {(
           [
@@ -1039,29 +1045,14 @@ export function AcornTree({ hp, hitAt }: { hp: number; hitAt: { v: number } }) {
         ).map(([x, y, z, r], i) => (
           <Ball key={i} p={[x, y, z]} r={r} c={i % 3 === 0 ? leaf : i % 3 === 1 ? leaf2 : leaf3} seg={16} />
         ))}
-        {/* 도토리 */}
-        {(
-          [
-            [0.8, 2.35, 1.05],
-            [-0.9, 2.25, 0.8],
-            [0.1, 2.75, 1.45],
-            [1.5, 2.7, 0.45],
-            [-1.4, 2.9, -0.2],
-            [0.6, 3.5, 0.95],
-          ] as V3[]
-        ).map((p, i) => (
-          <group key={i} position={p}>
-            <Ball p={[0, -0.05, 0]} r={0.2} s={[1, 1.15, 1]} c="#c47a3a" seg={10} />
-            <Ball p={[0, 0.12, 0]} r={0.17} s={[1, 0.6, 1]} c="#6b4423" seg={10} />
-            <Cyl p={[0, 0.24, 0]} r={0.025} h={0.1} c="#5a3a1a" seg={5} />
-          </group>
-        ))}
       </group>
-      {/* 위에 떠 있는 큰 황금 도토리 — 지켜야 할 나무 표시 */}
+      {/* 위에 떠 있는 여의주 — 지켜야 할 나무 표시 */}
       <group ref={emblem} position={[0, 5, 0]}>
-        <Ball p={[0, -0.08, 0]} r={0.36} s={[1, 1.2, 1]} c="#f2c14e" e="#ffb020" ei={0.45} />
-        <Ball p={[0, 0.24, 0]} r={0.32} s={[1, 0.55, 1]} c="#8a5a2a" />
-        <Cyl p={[0, 0.42, 0]} r={0.04} h={0.16} c="#6b4423" seg={6} />
+        <Ball p={[0, 0, 0]} r={0.38} c="#dff3ff" e="#7fc4ff" ei={0.55} seg={18} />
+        <Ball p={[-0.12, 0.12, 0.28]} r={0.08} c="#ffffff" seg={8} />
+        {[0, 1, 2].map((k) => (
+          <Cone key={k} p={[Math.cos((k / 3) * PI * 2) * 0.24, 0.34, Math.sin((k / 3) * PI * 2) * 0.24]} r={0.1} h={0.36} c="#7fc4ff" e="#9fd8ff" ei={0.6} seg={6} rot={[Math.sin((k / 3) * PI * 2) * 0.5, 0, -Math.cos((k / 3) * PI * 2) * 0.5]} />
+        ))}
         <mesh rotation={[PI / 2, 0, 0]}>
           <torusGeometry args={[0.62, 0.035, 6, 28]} />
           <meshBasicMaterial color="#fff3a8" />

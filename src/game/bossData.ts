@@ -11,7 +11,7 @@ export type Stage = {
   ms: number // 한 문제 제한 시간
   hp: number // 보스 체력
   life: number // 팀 생명(하트)
-  reward: number // 처음 클리어할 때 받는 도토리 (한 번만)
+  reward: number // 처음 클리어할 때 받는 엽전 (한 번만)
   intro: string // 보스가 나올 때 한마디
   mixed?: boolean // 종합 보스: 문제를 섞어 내고, 체력이 줄면 페이즈가 올라가 어려워진다
   healOnMiss?: boolean // 틀리면 보스가 체력을 회복한다 (4단계)
@@ -113,7 +113,7 @@ export function lifeFor(cfg: Stage, houseLevels: number[]): number {
 }
 
 // 선생님 혼자 시험해 볼 수 있는 연습 모드: 주소 끝에 ?solo 를 붙이면 1명으로도 시작하고 모든 단계를 고를 수 있다.
-// 대신 3명 미만으로 한 판은 도토리·클리어 기록이 없다 (그래서 학생이 주소를 따라 써도 얻을 것이 없다).
+// 대신 3명 미만으로 한 판은 엽전·클리어 기록이 없다 (그래서 학생이 주소를 따라 써도 얻을 것이 없다).
 export const soloTest = () => typeof location !== 'undefined' && /[?&]solo(\b|=)/.test(location.search)
 export const MAX_PARTY = 4
 export const BOSS_ROOMS = 9 // 보스 방 번호는 1~9

@@ -56,7 +56,7 @@ export function DefenseEntryButton() {
   if (!session || !defVisible()) return null
   return (
     <button type="button" className="def-btn" onClick={() => useDefUi.setState({ picker: true })}>
-      🌳 수비대
+      🌳 수호전
     </button>
   )
 }
@@ -94,7 +94,7 @@ export function DefensePicker() {
         <button type="button" className="farm-x" onClick={close} aria-label="닫기">
           ✕
         </button>
-        <h3>🌳 도토리 나무 수비대</h3>
+        <h3>🌳 신령나무 수호전</h3>
         <div className="def-tabs">
           <button type="button" className={tab === 'guide' ? 'on' : ''} onClick={() => setTab('guide')}>
             📖 어떻게 해요?
@@ -165,7 +165,7 @@ function DefenseGuide({ onDone }: { onDone: () => void }) {
       <section>
         <h4>🎯 무엇을 하나요?</h4>
         <p>
-          몬스터들이 길을 따라 <b>도토리 나무</b>로 몰려와요. 친구들과 길옆에 <b>탑</b>을 지어서 나무를 지켜요! 몬스터가 나무에 닿으면 나무 체력이 줄어요. 웨이브 {DEF_WAVES}번을 버티면 승리예요.
+          몬스터들이 길을 따라 <b>신령나무</b>로 몰려와요. 친구들과 길옆에 <b>탑</b>을 지어서 나무를 지켜요! 몬스터가 나무에 닿으면 나무 체력이 줄어요. 웨이브 {DEF_WAVES}번을 버티면 승리예요.
         </p>
       </section>
 
@@ -248,7 +248,7 @@ function DefenseGuide({ onDone }: { onDone: () => void }) {
         <p>
           단계는 7단계까지 있고 맵이 모두 달라요: 1단계 한 갈래 길 → 2단계 <b>갈림길</b> → 3단계 <b>양쪽 두 굴</b> → 4단계 <b>짧은 두 길</b> → 5단계 <b>세 굴</b> → 6단계 <b>유령 골짜기</b> → 7단계 <b>네 굴이 나무를 둘러싼 요새</b>! 단계가 오를수록 새 몬스터가 나오고 어려워져요.
           <br />
-          나무 체력이 많이 남을수록 별을 많이 받아요 (★1~3). <b>처음 받은 별</b>만큼 도토리를 받아요. 하루에 {DEF_DAILY}번 도전할 수 있어요. 🎁 쉬는 시간에 길에 보급 상자가 나오면 먼저 눌러 보세요!
+          나무 체력이 많이 남을수록 별을 많이 받아요 (★1~3). <b>처음 받은 별</b>만큼 엽전을 받아요. 하루에 {DEF_DAILY}번 도전할 수 있어요. 🎁 쉬는 시간에 길에 보급 상자가 나오면 먼저 눌러 보세요!
         </p>
       </section>
 
@@ -298,7 +298,7 @@ function Lobby({ room }: { room: number }) {
   const d = defOf(items)
   return (
     <div className="def-lobby">
-      <h3>🌳 수비대 {room}번 방</h3>
+      <h3>🌳 수호전 {room}번 방</h3>
       <ul className="def-roster">
         {roster.map((m) => (
           <li key={m.n} style={{ borderColor: colorOf(roster.map((r) => r.n), m.n) }}>
@@ -323,7 +323,7 @@ function Lobby({ room }: { room: number }) {
               </b>
               <span>{s.name}</span>
               <small>
-                내 별 {stars(d.st[s.id - 1] ?? 0)} · 🌰{s.reward.join('/')}
+                내 별 {stars(d.st[s.id - 1] ?? 0)} · 💰{s.reward.join('/')}
               </small>
             </button>
           )
@@ -576,7 +576,7 @@ function Result() {
   const snap = useDef((s) => s.snap)
   return (
     <div className="def-result">
-      <h3>{r.won ? '🎉 도토리 나무를 지켜 냈어요!' : '😢 도토리 나무가 쓰러졌어요'}</h3>
+      <h3>{r.won ? '🎉 신령나무를 지켜 냈어요!' : '😢 신령나무가 쓰러졌어요'}</h3>
       {r.won && <div className="def-stars">{stars(r.stars)}</div>}
       <p>
         {r.stage}단계 · {r.note}

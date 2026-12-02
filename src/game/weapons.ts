@@ -1,5 +1,5 @@
-// 무기 — 여러 종류(계열)의 무기를 도토리로 단계별로 진화시킨다.
-// 처음에는 모두 "나무 목검"을 들고 있고, 1차 전직(jobs.ts)으로 직업의 무기를 얻는다. 도토리를 써서 한 단계씩 진화한다.
+// 무기 — 여러 종류(계열)의 무기를 엽전으로 단계별로 진화시킨다.
+// 처음에는 모두 "나무 목검"을 들고 있고, 1차 전직(jobs.ts)으로 직업의 무기를 얻는다. 엽전을 써서 한 단계씩 진화한다.
 // 무기 단계는 보스전 공격력이 된다 (bossData.ts).
 
 export type WeaponFamily = 'sword' | 'axe' | 'spear' | 'bow' | 'staff' | 'hammer'
@@ -43,7 +43,7 @@ export const GRADES = [
   { name: '신화', color: '#e8408a' },
 ]
 
-// 한 단계 올리는 데 드는 도토리: [1→2, 2→3, 3→4, 4→5, 5→6]  (한 무기를 끝까지 키우면 합계 5,140개)
+// 한 단계 올리는 데 드는 엽전: [1→2, 2→3, 3→4, 4→5, 5→6]  (한 무기를 끝까지 키우면 합계 5,140개)
 export const EVOLVE_COST = [120, 320, 700, 1400, 2600]
 
 export const evolveCost = (tier: number): number | null => (tier >= 1 && tier < MAX_TIER ? EVOLVE_COST[tier - 1] : null)

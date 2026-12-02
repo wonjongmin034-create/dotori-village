@@ -72,7 +72,7 @@ export type EnhanceState = {
   level: number
   day: string // 마지막으로 시도한 날 (YYYY-MM-DD)
   used: number // 오늘 시도 횟수
-  net: number // 오늘 손익 (도토리)
+  net: number // 오늘 손익 (엽전)
 }
 
 // 오늘의 학습 — 하루 할당된 문제 풀이 상태
@@ -85,7 +85,7 @@ export type DailyLearn = {
   retry?: Record<string, number> // 문제 id → 힌트를 보고 다시 고른 보기
   v?: number // 2 = 점수 합산 후 한꺼번에 지급 (옛 기록은 맞힐 때마다 지급했음)
   claimed: boolean // 보상 받았는지
-  earned: number // 받은 도토리
+  earned: number // 받은 엽전
 }
 export type DailyResult = { day: string; score: number; total: number; wrong: string[] }
 
@@ -105,11 +105,11 @@ export type PlacedItem = {
   boss?: number // (집에만) 지금까지 클리어한 가장 높은 보스 단계 (0 = 아직 없음)
   pet?: PetState | null // (집에만) 키우는 펫 (한 마리)
   bossTry?: BossTry // (집에만) 오늘 보스 도전 횟수
-  tower?: TowerData // (집에만) 도토리 탑 기록
-  def?: DefData // (집에만) 도토리 나무 수비대 기록
+  tower?: TowerData // (집에만) 요괴 굴 기록
+  def?: DefData // (집에만) 신령나무 수호전 기록
   raid?: RaidData // (집에만) 학급 레이드 기록
   job?: JobState | null // (집에만) 1차 전직 — 직업(= 쓸 수 있는 무기 종류)과 전직한 시각
-  wref?: number // (집에만) 전직 도입 때 검 말고 다른 무기를 도토리로 돌려받았다는 표시 (한 번만)
+  wref?: number // (집에만) 전직 도입 때 검 말고 다른 무기를 엽전으로 돌려받았다는 표시 (한 번만)
   nameAt?: number // (집에만) 학생이 스스로 닉네임을 마지막으로 바꾼 시각 (한 달에 한 번만)
   petFed?: string // (집에만) 마지막으로 먹이를 준 날 — 펫을 버려도 남아서, 새로 키우며 하루에 두 번 주는 건 막는다
   daily?: DailyLearn // (집에만) 오늘의 학습 상태
@@ -128,7 +128,7 @@ const bossUsedToday = (t: BossTry | null | undefined, resetAt: number): number =
 export const bossLeftOf = (t: BossTry | null | undefined): number =>
   Math.max(0, BOSS_DAILY - bossUsedToday(t, useVillage.getState().bossResetAt))
 
-// 도토리 탑 기록 — best: 깬 가장 높은 단계, day/n: 오늘 쓴 입장권, log: 최근 도전 기록 (선생님이 볼 수 있게)
+// 요괴 굴 기록 — best: 깬 가장 높은 단계, day/n: 오늘 쓴 입장권, log: 최근 도전 기록 (선생님이 볼 수 있게)
 export type TowerLog = { t: number; s: number; r: 'dead' | 'quiz' | 'clear'; ok?: boolean[]; sec?: number[] }
 export type TowerData = { best: number; day: string; n: number; log: TowerLog[] }
 // 수비대 기록 — st: 단계별로 받은 별(0~3), day/n: 오늘 쓴 입장, gid: 마지막으로 센 전투
@@ -244,7 +244,7 @@ function ensureBoard(items: PlacedItem[]): PlacedItem[] {
   return [...items, { key: 'board', type: 'board', x, z, rot: Math.PI * 0.16 }]
 }
 
-// 천막 옆 도토리 강화 게임대.
+// 천막 옆 여의주 강화 게임대.
 function ensureArcade(items: PlacedItem[]): PlacedItem[] {
   if (items.some((i) => i.type === 'arcade')) return items
   const [x, z] = isNewVillage(items) ? [3.5, 2.5] : [4.5, 2]
@@ -274,7 +274,7 @@ function ensureFarm(items: PlacedItem[]): PlacedItem[] {
   )
 }
 
-// 거둔 것을 창고에 넣고 도감에 적는다. 도감에 처음 올리면(그리고 처음 ★3을 거두면) 도토리를 더 준다.
+// 거둔 것을 창고에 넣고 도감에 적는다. 도감에 처음 올리면(그리고 처음 ★3을 거두면) 엽전을 더 준다.
 function storeProduce(items: PlacedItem[], pid: string, star: number): { items: PlacedItem[]; bonus: number; note: string } {
   const h = items.find((i) => i.type === 'house')
   const barn = normBarn(h?.barn)
@@ -299,10 +299,10 @@ function storeProduce(items: PlacedItem[], pid: string, star: number): { items: 
   }
 }
 
-// 전직 도입: 예전에 무기에 쓴 도토리를 모두 돌려주고 나무 목검(1단계)으로 다시 시작한다 (한 번만).
-// 다른 무기는 얻는 값 150 + 진화에 쓴 도토리, 검은 진화에 쓴 도토리. 이미 전직한 학생은 직업 무기를 그대로 둔다.
+// 전직 도입: 예전에 무기에 쓴 엽전을 모두 돌려주고 나무 목검(1단계)으로 다시 시작한다 (한 번만).
+// 다른 무기는 얻는 값 150 + 진화에 쓴 엽전, 검은 진화에 쓴 엽전. 이미 전직한 학생은 직업 무기를 그대로 둔다.
 const OLD_NEW_WEAPON_COST = 150
-let refundNote = 0 // 방금 돌려준 도토리 (안내창용)
+let refundNote = 0 // 방금 돌려준 엽전 (안내창용)
 function ensureWeaponRefund(items: PlacedItem[], coins: number): { items: PlacedItem[]; coins: number; gain: number } {
   const h = items.find((i) => i.type === 'house')
   if (!h || h.wref) return { items, coins, gain: 0 }
@@ -444,12 +444,12 @@ interface VillageState {
   plaza: number | null // 광장 번호 (null = 내 마을에 있음)
   bossRoom: number | null // 보스 방 번호 (null = 보스 방에 있지 않음)
   raidRoom: boolean // 학급 레이드(수·금요일) 대기실에 있는지
-  defRoom: number | null // 도토리 나무 수비대 방 번호 (null = 수비대 방에 있지 않음)
+  defRoom: number | null // 신령나무 수호전 방 번호 (null = 수비대 방에 있지 않음)
   bossCleared: number // 클리어한 가장 높은 보스 단계
   pet: PetState | null // 키우는 펫
   bossTry: BossTry | null // 오늘 보스 도전 횟수
   bossResetAt: number // 선생님이 보스 도전 횟수를 초기화한 시각 (반 설정에서 받아온다)
-  tower: TowerData // 도토리 탑 기록
+  tower: TowerData // 요괴 굴 기록
   raid: RaidData // 학급 레이드 기록
   towerOn: boolean // 탑 안에 있는지
   petOpen: boolean // 펫 창 열림
@@ -676,7 +676,7 @@ export const useVillage = create<VillageState>((set, get) => {
       commit(items.map((i) => (i.type === 'house' ? { ...i, def: next } : i)))
     },
 
-    // 수비 성공 — 그 단계에서 처음 받은 별만큼 도토리
+    // 수비 성공 — 그 단계에서 처음 받은 별만큼 엽전
     defReward: (gid, stage, stars) => {
       const { items, coins } = get()
       const d = defOf(items)
@@ -730,7 +730,7 @@ export const useVillage = create<VillageState>((set, get) => {
       set({ items: nextItems, tower: next })
     },
 
-    // 탑 단계 클리어 — 처음 깬 단계(바로 다음 단계)에만 도토리와 칭호
+    // 탑 단계 클리어 — 처음 깬 단계(바로 다음 단계)에만 엽전과 칭호
     towerClear: (stage, log) => {
       const { items, tower, coins } = get()
       const first = stage === tower.best + 1
@@ -743,7 +743,7 @@ export const useVillage = create<VillageState>((set, get) => {
       return { first, reward }
     },
 
-    // 학급 레이드 한 번이 끝났을 때의 보상 — 이긴 도전은 도토리와 칭호, 진 도전은 넘긴 페이즈만큼 위로 도토리
+    // 학급 레이드 한 번이 끝났을 때의 보상 — 이긴 도전은 엽전과 칭호, 진 도전은 넘긴 페이즈만큼 위로 엽전
     raidReward: ({ gid, won, phases, mvp }) => {
       const { items, raid, coins } = get()
       if (gid <= raid.gid) return null // 이미 받은 도전
@@ -791,7 +791,7 @@ export const useVillage = create<VillageState>((set, get) => {
       get().flash(`전직 성공! 이제 나는 ${JOB_MAP[family].label} — ${tierName(family, tier)} ✨`)
     },
 
-    // 한 단계 진화 (도토리를 쓴다. 실패는 없다)
+    // 한 단계 진화 (엽전을 쓴다. 실패는 없다)
     evolveWeapon: (family) => {
       const { weapons, coins, items } = get()
       const tier = weapons[family]
@@ -804,7 +804,7 @@ export const useVillage = create<VillageState>((set, get) => {
       }
       if (job.f !== family) return
       if (coins < cost) {
-        get().flash(`도토리가 ${cost - coins}개 모자라요`)
+        get().flash(`엽전이 ${cost - coins}개 모자라요`)
         return
       }
       const nextTier = tier + 1
@@ -867,7 +867,7 @@ export const useVillage = create<VillageState>((set, get) => {
       get().flash('냠냠! 먹이를 먹었어요 🍖')
     },
 
-    // 진화 — 도토리를 내고 확률로 성공한다. 집 단계가 모자라면 할 수 없다.
+    // 진화 — 엽전을 내고 확률로 성공한다. 집 단계가 모자라면 할 수 없다.
     evolvePet: () => {
       const { items, pet, coins } = get()
       if (!pet) return
@@ -879,7 +879,7 @@ export const useVillage = create<VillageState>((set, get) => {
       }
       const cost = EVOLVE_COST_PET[pet.st]
       if (coins < cost) {
-        get().flash(`도토리가 ${cost - coins}개 모자라요`)
+        get().flash(`엽전이 ${cost - coins}개 모자라요`)
         return
       }
       const ok = rollEvolve(pet)
@@ -890,7 +890,7 @@ export const useVillage = create<VillageState>((set, get) => {
       const nextCoins = coins - cost
       save(nextCoins, nextItems, get().homework)
       set({ items: nextItems, coins: nextCoins, pet: next, petFx: { at: Date.now(), ok, st: next.st } })
-      get().flash(ok ? `${stageLabel(next.sp, next.st)}(으)로 진화! -${cost} 도토리` : `아쉽게 실패… 다음엔 성공 확률이 올라가요 -${cost} 도토리`)
+      get().flash(ok ? `${stageLabel(next.sp, next.st)}(으)로 진화! -${cost} 엽전` : `아쉽게 실패… 다음엔 성공 확률이 올라가요 -${cost} 엽전`)
     },
 
     // 펫을 보낸다 (다른 알을 키우려면 먼저 버려야 한다)
@@ -919,7 +919,7 @@ export const useVillage = create<VillageState>((set, get) => {
         }
       }
       if (!has && coins < item.cost) {
-        get().flash(`${item.cost} 도토리가 필요해요`)
+        get().flash(`${item.cost} 엽전이 필요해요`)
         return
       }
       const nextOwned = has ? owned : [...owned, key]
@@ -937,7 +937,7 @@ export const useVillage = create<VillageState>((set, get) => {
         wardrobe: nextOwned,
         ...(slot === 'ride' && id !== 'none' ? { rideOn: true } : {}),
       })
-      if (!has) get().flash(`${item.label} 구매! -${item.cost} 도토리`)
+      if (!has) get().flash(`${item.label} 구매! -${item.cost} 엽전`)
     },
 
     hydrateFromCloud: (rawCoins, items) => {
@@ -958,7 +958,7 @@ export const useVillage = create<VillageState>((set, get) => {
         refundNote = ref.gain
         setTimeout(() => get().setNotice(`⚔️ 무기가 바뀌었어요!
 이제 모두 나무 목검으로 시작하고, 1차 전직을 하면 직업 무기를 얻어 강화할 수 있어요.
-전에 무기에 쓴 도토리 ${ref.gain}개를 돌려받았어요 🌰`), 600)
+전에 무기에 쓴 엽전 ${ref.gain}개를 돌려받았어요 💰`), 600)
       }
       saveLocal(coins, merged, get().homework)
       set({
@@ -992,24 +992,24 @@ export const useVillage = create<VillageState>((set, get) => {
         classLunch: cfg.lunch === undefined ? s.classLunch : cfg.lunch,
       })),
 
-    // 선생님이 준 도토리를 받는다 (cloud.ts 폴링에서 호출)
+    // 선생님이 준 엽전을 받는다 (cloud.ts 폴링에서 호출)
     grantCoins: (amount, reason) => {
       const next = get().coins + amount
       save(next, get().items, get().homework)
       set({ coins: next })
       get().flash(
         amount >= 0
-          ? `선생님이 도토리를 줬어요! +${amount}${reason ? ` (${reason})` : ''}`
-          : `도토리 ${amount}${reason ? ` (${reason})` : ''}`,
+          ? `선생님이 엽전을 줬어요! +${amount}${reason ? ` (${reason})` : ''}`
+          : `엽전 ${amount}${reason ? ` (${reason})` : ''}`,
       )
     },
 
-    // 오목 같은 게임에서 받은 도토리 (선생님이 준 것과 구분되는 안내)
+    // 오목 같은 게임에서 받은 엽전 (선생님이 준 것과 구분되는 안내)
     addCoins: (amount, reason) => {
       const next = get().coins + amount
       save(next, get().items, get().homework)
       set({ coins: next })
-      get().flash(`${reason ? reason + ' · ' : ''}도토리 +${amount} 🌰`)
+      get().flash(`${reason ? reason + ' · ' : ''}엽전 +${amount} 💰`)
     },
 
     setMode: (mode) =>
@@ -1035,7 +1035,7 @@ export const useVillage = create<VillageState>((set, get) => {
       const entry = CATALOG_MAP[placing]
       if (!entry) return
       if (entry.cost > coins) {
-        get().flash(`도토리가 부족해요 (${entry.cost}개 필요)`)
+        get().flash(`엽전이 부족해요 (${entry.cost}개 필요)`)
         return
       }
       const limit = farmLimit(placing, items.find((i) => i.type === 'house')?.level)
@@ -1122,7 +1122,7 @@ export const useVillage = create<VillageState>((set, get) => {
         return
       }
       if (coins < next.cost) {
-        get().flash(`${next.cost} 도토리가 필요해요`)
+        get().flash(`${next.cost} 엽전이 필요해요`)
         return
       }
       const grown = items.map((i) => (i.type === 'house' ? { ...i, level: cur + 1 } : i))
@@ -1149,7 +1149,7 @@ export const useVillage = create<VillageState>((set, get) => {
         return
       }
       if (coins < info.cost) {
-        get().flash(`${info.cost} 도토리가 필요해요`)
+        get().flash(`${info.cost} 엽전이 필요해요`)
         return
       }
       commit(
@@ -1245,7 +1245,7 @@ export const useVillage = create<VillageState>((set, get) => {
       set({ items: nextItems, daily: nextDaily, coins: nextCoins })
       get().flash(
         total > 0
-          ? `오늘의 학습 끝! ${d.score}/${set_.length} · +${total} 도토리`
+          ? `오늘의 학습 끝! ${d.score}/${set_.length} · +${total} 엽전`
           : `오늘의 학습 끝! ${d.score}/${set_.length} · 내일 다시 도전해요`,
       )
     },
@@ -1277,7 +1277,7 @@ export const useVillage = create<VillageState>((set, get) => {
       if (!it || it.crop) return
       const cost = def.cost + (fert ? fertCost(def) : 0)
       if (cost > coins) {
-        get().flash(`${cost}도토리가 필요해요`)
+        get().flash(`${cost}엽전이 필요해요`)
         return
       }
       const today = dateKey()
@@ -1362,7 +1362,7 @@ export const useVillage = create<VillageState>((set, get) => {
       const it = items.find((i) => i.key === key)
       if (!it || it.animal) return
       if (def.cost > coins) {
-        get().flash(`${def.label} 값 ${def.cost}도토리가 부족해요`)
+        get().flash(`${def.label} 값 ${def.cost}엽전이 부족해요`)
         return
       }
       const animal: AnimalState = {
@@ -1462,7 +1462,7 @@ export const useVillage = create<VillageState>((set, get) => {
         items.map((i) => (i.type === 'house' ? { ...i, barn: normBarn(nextBarn) } : i)),
         get().coins + price * k,
       )
-      get().flash(`${info.emoji} ${info.label} ${'★'.repeat(star)} ${k}개 팔았어요! +${price * k} 도토리`)
+      get().flash(`${info.emoji} ${info.label} ${'★'.repeat(star)} ${k}개 팔았어요! +${price * k} 엽전`)
     },
 
     sellAllProduce: () => {
@@ -1487,10 +1487,10 @@ export const useVillage = create<VillageState>((set, get) => {
         items.map((i) => (i.type === 'house' ? { ...i, barn: {} } : i)),
         get().coins + total,
       )
-      get().flash(`창고의 ${count}개를 모두 팔았어요! +${total} 도토리`)
+      get().flash(`창고의 ${count}개를 모두 팔았어요! +${total} 엽전`)
     },
 
-    /* ---------- 도토리 강화 게임 ---------- */
+    /* ---------- 여의주 강화 게임 ---------- */
 
     enhanceTry: () => {
       const { items, coins } = get()
@@ -1514,7 +1514,7 @@ export const useVillage = create<VillageState>((set, get) => {
         return
       }
       if (coins < step.cost) {
-        get().flash(`${step.cost} 도토리가 필요해요`)
+        get().flash(`${step.cost} 엽전이 필요해요`)
         return
       }
 
@@ -1548,7 +1548,7 @@ export const useVillage = create<VillageState>((set, get) => {
       if (!arc?.enh) return
       const price = enhanceSell(arc.enh.level)
       if (price <= 0) {
-        get().flash('강화된 도토리가 없어요')
+        get().flash('강화된 여의주가 없어요')
         return
       }
       const today = dateKey()
@@ -1563,7 +1563,7 @@ export const useVillage = create<VillageState>((set, get) => {
         items.map((i) => (i.type === 'arcade' ? { ...i, enh: e } : i)),
         coins + price,
       )
-      get().flash(`+${arc.enh.level} 도토리 판매! +${price} 도토리`)
+      get().flash(`+${arc.enh.level} 여의주 판매! +${price} 엽전`)
     },
   }
 })

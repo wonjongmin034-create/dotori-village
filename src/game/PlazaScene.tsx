@@ -10,7 +10,7 @@ import { Baked } from './Baked'
 import { Water } from './Water'
 import { BEDS, BENCHES, BOARD_SIGN, FEATURES, OMOK_TABLES, FOUNTAIN, GATE_Z, GAZEBO_POSTS, HIDEOUTS, LAMPS, PAVING_R, PLAZA_RADIUS, STAGE, TREES } from './plaza'
 
-// 도토리 광장의 모습 — 가운데 분수, 둘레의 돌바닥·벤치·가로등·꽃밭, 가장자리의 나무, 북쪽 무대,
+// 신령섬 광장의 모습 — 가운데 분수, 둘레의 돌바닥·벤치·가로등·꽃밭, 가장자리의 나무, 북쪽 무대,
 // 숨을 수 있는 수풀·텐트·통(숨바꼭질용). 그림자·조명은 Scene이 맡는다.
 
 function mulberry32(seed: number) {
@@ -452,7 +452,7 @@ function Gate() {
         <Toon color="#d8d1be" />
       </mesh>
       <Html position={[0, 3.45, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
-        <div className="plaza-sign">🏛️ 도토리 광장</div>
+        <div className="plaza-sign">🏛️ 신령섬 광장</div>
       </Html>
     </group>
   )

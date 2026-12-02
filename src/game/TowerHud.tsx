@@ -27,7 +27,7 @@ export function TowerEntryButton() {
   const t = titleOf(best)
   return (
     <button type="button" className="tower-btn" onClick={openTowerPicker}>
-      🗼 도토리 탑{t ? <i style={{ color: t.color }}>{best}단계</i> : null}
+      ⛰️ 요괴 굴{t ? <i style={{ color: t.color }}>{best}단계</i> : null}
     </button>
   )
 }
@@ -69,7 +69,7 @@ export function TowerPicker() {
         <button type="button" className="farm-x" onClick={closeTowerPicker} aria-label="닫기">
           ✕
         </button>
-        <h3>🗼 도토리 탑</h3>
+        <h3>⛰️ 요괴 굴</h3>
         <div className="tower-me">
           <span>
             내 칭호{' '}
@@ -133,7 +133,7 @@ export function TowerPicker() {
                 </li>
                 <li>하트 {heartsFor(houseLv, tester)}개{tester ? ' (시험 계정은 3개 고정)' : ' (집이 좋을수록 늘어나요)'}</li>
                 <li>
-                  🌰 처음 깨면 {st.reward}개 · 칭호 「<span style={{ color: st.color, fontWeight: 900 }}>{st.title}</span>」
+                  💰 처음 깨면 {st.reward}개 · 칭호 「<span style={{ color: st.color, fontWeight: 900 }}>{st.title}</span>」
                 </li>
                 {st.house > 1 && <li>집 {st.house}단계 이상 필요</li>}
                 {stageNotes(cur).map((n) => (
@@ -228,7 +228,7 @@ export function TowerHud() {
 
       <div className="boss-top tower-top">
         <div className="boss-name">
-          🗼 {stage}단계 · {st.name}
+          ⛰️ {stage}단계 · {st.name}
           <small>몬스터 {left}마리 남음</small>
         </div>
         <div className="boss-hp">
@@ -246,7 +246,7 @@ export function TowerHud() {
 
       {phase === 'intro' && (
         <div className="tower-banner">
-          <b>🗼 {stage}단계</b>
+          <b>⛰️ {stage}단계</b>
           <span>{st.name}</span>
           <small>{st.intro}</small>
           <em>⚔️ 버튼을 누르고 있으면 계속 공격해요 · 몬스터에게 닿으면 하트가 줄어요</em>
@@ -431,14 +431,14 @@ function TowerResult() {
           {result?.first ? (
             <>
               <p>
-                처음 깬 단계예요! 🌰 <b>+{result.reward}</b> 도토리
+                처음 깬 단계예요! 💰 <b>+{result.reward}</b> 엽전
               </p>
               <p>
                 새 칭호 <b className="tt" style={{ background: st.color }}>{st.title}</b>
               </p>
             </>
           ) : (
-            <p>이미 클리어한 단계라 도토리는 없어요. 멋진 연습이었어요! 👏</p>
+            <p>이미 클리어한 단계라 엽전은 없어요. 멋진 연습이었어요! 👏</p>
           )}
           <small>문제를 푼 시간: {secs.map((s) => `${s}초`).join(' · ')}</small>
         </>

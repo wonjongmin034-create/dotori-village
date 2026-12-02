@@ -1,32 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#bfe9f2"/>
-      <stop offset="0.62" stop-color="#d9f2c8"/>
-      <stop offset="1" stop-color="#8fd18a"/>
+      <stop offset="0" stop-color="#2b3f78"/>
+      <stop offset="0.6" stop-color="#5b6fb0"/>
+      <stop offset="1" stop-color="#f0b77a"/>
     </linearGradient>
-    <linearGradient id="nut" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#e0a24f"/>
-      <stop offset="0.55" stop-color="#f1bd68"/>
-      <stop offset="1" stop-color="#cf8d3c"/>
-    </linearGradient>
-    <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8a5a34"/>
-      <stop offset="1" stop-color="#6b4224"/>
-    </linearGradient>
+    <radialGradient id="pearl" cx="0.38" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.45" stop-color="#d9f1ff"/>
+      <stop offset="1" stop-color="#6fb6ec"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#bfe6ff" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#bfe6ff" stop-opacity="0"/>
+    </radialGradient>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
-  <ellipse cx="256" cy="404" rx="108" ry="18" fill="#3e9b4f" opacity="0.28"/>
-  <!-- 몸통 -->
-  <path d="M146 232 C146 330 196 396 256 410 C316 396 366 330 366 232 Z" fill="url(#nut)" stroke="#8a5a34" stroke-width="10" stroke-linejoin="round"/>
-  <ellipse cx="206" cy="300" rx="14" ry="34" fill="#fff" opacity="0.28" transform="rotate(14 206 300)"/>
-  <!-- 꼭지 -->
-  <path d="M256 128 C256 108 262 94 278 84" fill="none" stroke="#6b4224" stroke-width="14" stroke-linecap="round"/>
-  <!-- 모자 -->
-  <path d="M120 240 C112 170 168 128 256 128 C344 128 400 170 392 240 C350 252 162 252 120 240 Z" fill="url(#cap)" stroke="#4f3019" stroke-width="10" stroke-linejoin="round"/>
-  <g stroke="#4f3019" stroke-width="5" opacity="0.4" fill="none" stroke-linecap="round">
-    <path d="M168 180 L196 204"/><path d="M216 150 L236 190"/><path d="M296 150 L276 190"/><path d="M344 180 L316 204"/>
-    <path d="M150 216 L184 230"/><path d="M362 216 L328 230"/><path d="M256 200 L256 238"/>
+  <circle cx="256" cy="200" r="150" fill="url(#halo)"/>
+  <!-- 불꽃 -->
+  <g fill="#8fd0ff" stroke="#3f86c8" stroke-width="6" stroke-linejoin="round">
+    <path d="M256 58 C232 98 222 120 236 150 L276 150 C290 120 280 98 256 58 Z"/>
+    <path d="M168 110 C170 150 178 170 204 186 L222 156 C204 134 192 122 168 110 Z"/>
+    <path d="M344 110 C342 150 334 170 308 186 L290 156 C308 134 320 122 344 110 Z"/>
   </g>
-  <ellipse cx="200" cy="168" rx="38" ry="14" fill="#fff" opacity="0.22" transform="rotate(-24 200 168)"/>
+  <!-- 여의주 -->
+  <circle cx="256" cy="212" r="78" fill="url(#pearl)" stroke="#3f86c8" stroke-width="8"/>
+  <ellipse cx="228" cy="184" rx="20" ry="13" fill="#fff" opacity="0.85" transform="rotate(-30 228 184)"/>
+  <!-- 기와 지붕 -->
+  <path d="M40 372 C120 368 170 330 200 300 L312 300 C342 330 392 368 472 372 C440 392 396 398 360 396 L152 396 C116 398 72 392 40 372 Z" fill="#454b57" stroke="#22262e" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="190" y="288" width="132" height="18" rx="6" fill="#ece6da"/>
+  <!-- 기둥과 벽 -->
+  <rect x="118" y="396" width="276" height="76" fill="#f3ede0"/>
+  <rect x="118" y="396" width="20" height="76" fill="#b8332e"/>
+  <rect x="246" y="396" width="20" height="76" fill="#b8332e"/>
+  <rect x="374" y="396" width="20" height="76" fill="#b8332e"/>
+  <rect x="118" y="396" width="276" height="12" fill="#2f8f6f"/>
+  <rect x="96" y="470" width="320" height="26" rx="6" fill="#b9b4aa"/>
 </svg>

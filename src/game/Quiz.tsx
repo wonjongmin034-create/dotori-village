@@ -99,7 +99,7 @@ export function Quiz() {
 
         {correct && (
           <div className="quiz-feedback right-fb">
-            <p>정답이에요! +{QUIZ_REWARD} 도토리</p>
+            <p>정답이에요! +{QUIZ_REWARD} 엽전</p>
             <button
               type="button"
               onClick={() => {

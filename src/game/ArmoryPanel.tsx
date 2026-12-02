@@ -18,7 +18,7 @@ import {
 import { JOBS, JOB_MAP, jobChecks, jobLabel } from './jobs'
 import { JOB_COLOR } from './JobAura'
 
-// 무기고: 가진 무기를 고르고, 도토리를 써서 한 단계씩 진화시킨다.
+// 무기고: 가진 무기를 고르고, 엽전을 써서 한 단계씩 진화시킨다.
 // 처음에는 검으로 시작하고, 조건을 채우면 1차 전직으로 직업 무기를 얻는다 (jobs.ts).
 
 export function ArmoryButton({ className = '' }: { className?: string }) {
@@ -162,7 +162,7 @@ export function ArmoryPanel() {
           <div className="job-box">
             <b>⭐ 1차 전직</b>
             <p className="farm-note">
-              조건을 모두 채우면 직업을 골라 그 직업의 무기를 얻어요. 전직한 뒤부터 도토리로 무기를 강화할 수 있어요. <b>직업은 한 번 고르면 바꿀 수 없어요!</b>
+              조건을 모두 채우면 직업을 골라 그 직업의 무기를 얻어요. 전직한 뒤부터 엽전으로 무기를 강화할 수 있어요. <b>직업은 한 번 고르면 바꿀 수 없어요!</b>
             </p>
             <ul className="job-checks">
               {checks.map((c) => (
@@ -265,21 +265,21 @@ export function ArmoryPanel() {
                 <span className="gd" style={{ color: gradeOf(t).color }}>
                   {gradeOf(t).name}
                 </span>
-                <span className="co">{state === 'done' || state === 'cur' || t === 1 ? '' : `🌰 ${cost.toLocaleString()}`}</span>
+                <span className="co">{state === 'done' || state === 'cur' || t === 1 ? '' : `💰 ${cost.toLocaleString()}`}</span>
               </li>
             )
           })}
         </ol>
-        <p className="armory-note">한 종류를 끝까지 키우려면 도토리가 모두 {totalCostToMax().toLocaleString()}개 필요해요. 천천히 모아서 키워 봐요!</p>
+        <p className="armory-note">한 종류를 끝까지 키우려면 엽전이 모두 {totalCostToMax().toLocaleString()}개 필요해요. 천천히 모아서 키워 봐요!</p>
 
         {confirm && job && owned && next != null && (
           <div className="armory-confirm">
             <div>
-              <small>정말 진화시킬까요? 👀 도토리는 돌려받을 수 없어요</small>
+              <small>정말 진화시킬까요? 👀 엽전은 돌려받을 수 없어요</small>
               <b>
-                ‘{tierName(fam, tier + 1)}’으로 진화 <em>🌰 {next.toLocaleString()}</em>
+                ‘{tierName(fam, tier + 1)}’으로 진화 <em>💰 {next.toLocaleString()}</em>
               </b>
-              {coins < next && <small className="poor">도토리가 {(next - coins).toLocaleString()}개 모자라요</small>}
+              {coins < next && <small className="poor">엽전이 {(next - coins).toLocaleString()}개 모자라요</small>}
             </div>
             <div className="armory-confirm-btns">
               <button
@@ -311,7 +311,7 @@ export function ArmoryPanel() {
                     {peek ? '지금 모습' : '다음 단계 보기 👀'}
                   </button>
                   <button type="button" className="primary" onClick={() => setConfirm(true)}>
-                    진화시키기 · 🌰 {next.toLocaleString()}
+                    진화시키기 · 💰 {next.toLocaleString()}
                   </button>
                 </>
               )}
@@ -324,7 +324,7 @@ export function ArmoryPanel() {
         </div>
           </>
         )}
-        <p className="armory-coins">내 도토리 🌰 {coins.toLocaleString()}</p>
+        <p className="armory-coins">내 엽전 💰 {coins.toLocaleString()}</p>
       </div>
     </div>
   )

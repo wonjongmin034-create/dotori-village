@@ -45,7 +45,7 @@ export function PlacedObjects({ itemsRef }: { itemsRef: RefObject<Group | null> 
             key={it.key}
             position={[it.x, 0, it.z]}
             rotation={[0, it.rot, 0]}
-            userData={{ editorKey: it.key }}
+            userData={{ editorKey: it.key, outline: true }}
           >
             {it.type === 'house' ? (
               <HouseView level={it.level ?? 1} />

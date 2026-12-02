@@ -86,7 +86,7 @@ export function BossPicker() {
             </button>
           ))}
         </div>
-        <p className="farm-note">앞 단계를 깬 친구만 다음 단계에 도전할 수 있어요. 이미 깬 보스는 다시 해도 도토리를 주지 않아요.</p>
+        <p className="farm-note">앞 단계를 깬 친구만 다음 단계에 도전할 수 있어요. 이미 깬 보스는 다시 해도 엽전을 주지 않아요.</p>
       </div>
     </div>
   )
@@ -430,7 +430,7 @@ function Lobby({ room }: { room: number }) {
       </ul>
       <p className="boss-hint">
         {soloTest() && roster.length < MIN_PARTY
-          ? `🧪 연습 모드: ${roster.length}명으로도 시작해요 (도토리·클리어 기록 없음)`
+          ? `🧪 연습 모드: ${roster.length}명으로도 시작해요 (엽전·클리어 기록 없음)`
           : roster.length < MIN_PARTY
             ? `${MIN_PARTY}명 이상 모여야 해요 (지금 ${roster.length}명). 친구를 불러요! 📣`
             : `${roster.length}명이 모였어요!`}
@@ -451,7 +451,7 @@ function Lobby({ room }: { room: number }) {
               <b>{locked ? '🔒' : s.id === stage ? '✔️' : ''} {s.id}단계</b>
               <span>{s.name}</span>
               <small>
-                {s.subject} · {s.mixed ? '문제마다 다름' : `${Math.round(s.ms / 1000)}초`} · 🌰{s.reward}
+                {s.subject} · {s.mixed ? '문제마다 다름' : `${Math.round(s.ms / 1000)}초`} · 💰{s.reward}
               </small>
             </button>
           )
@@ -480,7 +480,7 @@ function Lobby({ room }: { room: number }) {
       )}
       {err && <p className="boss-err">{err}</p>}
       <p className="boss-hint small">🎟️ 보스 도전은 하루 {BOSS_DAILY}번까지예요 (전투를 시작할 때마다 1번 써요).</p>
-      <p className="boss-hint small">처음 깬 보스만 도토리를 줘요. 이미 깬 보스는 몇 번을 해도 연습만 돼요.</p>
+      <p className="boss-hint small">처음 깬 보스만 엽전을 줘요. 이미 깬 보스는 몇 번을 해도 연습만 돼요.</p>
     </div>
   )
 }
@@ -499,7 +499,7 @@ function Outcome({ game, name }: { game: BossGame; name: string }) {
       {won ? (
         <p>
           {result && result.coins > 0 ? (
-            <b>처음 클리어! 도토리 +{result.coins} 🌰</b>
+            <b>처음 클리어! 엽전 +{result.coins} 💰</b>
           ) : result ? (
             <span>{result.note}</span>
           ) : (
@@ -549,7 +549,7 @@ export function BossHud() {
     return () => onBossStart(null)
   }, [])
 
-  // 한 판이 끝나면: 처음 깬 보스에만 도토리 (한 번만)
+  // 한 판이 끝나면: 처음 깬 보스에만 엽전 (한 번만)
   useEffect(() => {
     onBossFinish((g) => {
       const v = useVillage.getState()
@@ -559,8 +559,8 @@ export function BossHud() {
       }
       const cfg = stageOf(g.stage)
       if (g.members.length < MIN_PARTY) {
-        // 3명 미만으로 한 판(선생님 연습 모드)은 도토리·클리어 기록이 없다
-        setBossResult({ gid: g.gid, won: true, stage: g.stage, coins: 0, note: '연습 모드라 도토리와 클리어 기록은 없어요 🧪' })
+        // 3명 미만으로 한 판(선생님 연습 모드)은 엽전·클리어 기록이 없다
+        setBossResult({ gid: g.gid, won: true, stage: g.stage, coins: 0, note: '연습 모드라 엽전과 클리어 기록은 없어요 🧪' })
         return
       }
       const first = v.bossCleared < g.stage && g.stage <= v.bossCleared + 1
@@ -571,7 +571,7 @@ export function BossHud() {
         refreshMyPresence() // 친구들 화면에도 내가 깬 단계를 알린다 (다음 단계 도전 조건)
         setBossResult({ gid: g.gid, won: true, stage: g.stage, coins: cfg.reward, note: '' })
       } else {
-        setBossResult({ gid: g.gid, won: true, stage: g.stage, coins: 0, note: '이미 클리어한 보스라 도토리는 없어요. 연습 성공! 👏' })
+        setBossResult({ gid: g.gid, won: true, stage: g.stage, coins: 0, note: '이미 클리어한 보스라 엽전은 없어요. 연습 성공! 👏' })
       }
     })
     return () => onBossFinish(null)

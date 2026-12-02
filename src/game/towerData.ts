@@ -1,6 +1,6 @@
-// 도토리 탑 — 혼자 몬스터 한 무리를 잡고, 떨어진 보물상자의 문제 3개(수학·영어·국어)를 모두 맞히면 그 단계 클리어.
+// 요괴 굴 — 혼자 몬스터 한 무리를 잡고, 떨어진 보물상자의 문제 3개(수학·영어·국어)를 모두 맞히면 그 단계 클리어.
 // 상자 문제를 하나라도 틀리면 클리어가 아니다 → 몬스터부터 다시 싸운다 (입장권 1장 더).
-// 하루 입장권 3장. 처음 깬 단계에만 도토리를 주고, 깬 단계마다 글자 칭호를 달아 준다 (가장 높은 단계 칭호가 자동으로 붙는다).
+// 하루 입장권 3장. 처음 깬 단계에만 엽전을 주고, 깬 단계마다 글자 칭호를 달아 준다 (가장 높은 단계 칭호가 자동으로 붙는다).
 
 import { dmgOf, houseLife } from './bossData'
 import type { WeaponFamily } from './weapons'
@@ -33,7 +33,7 @@ export type TowerStage = {
   spawns: Spawn[]
   rec: number // 권장 무기 단계
   house: number // 필요한 집 단계
-  reward: number // 처음 클리어할 때만 받는 도토리
+  reward: number // 처음 클리어할 때만 받는 엽전
   title: string // 클리어하면 받는 칭호
   color: string // 칭호 색
   theme: { sky: string; fog: string; ground: string; ring: string; accent: string }
@@ -177,7 +177,7 @@ export const HEARTS_BASE = 3
 export const heartsFor = (houseLv: number, tester = false) => (tester ? HEARTS_BASE : HEARTS_BASE + houseLife(houseLv)) // 집 1~5단계 → 3·3·4·4·5 (시험 계정은 항상 3)
 
 // 선생님 시험 계정: 입장권·단계 순서·집 단계 제한 없이 아무 단계나 들어갈 수 있다. 하트는 기본 3개로 고정 (학생이 처음 겪는 난이도 그대로 점검).
-// 이 계정은 앞 단계를 깨지 않은 단계는 클리어해도 기록·도토리·칭호가 바뀌지 않는다.
+// 이 계정은 앞 단계를 깨지 않은 단계는 클리어해도 기록·엽전·칭호가 바뀌지 않는다.
 export const TOWER_TESTERS = ['원종민']
 export const isTowerTester = (name: string | null | undefined) => !!name && TOWER_TESTERS.includes(name.trim())
 export const INVULN_S = 2 // 맞은 뒤 무적 시간

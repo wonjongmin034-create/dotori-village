@@ -47,7 +47,7 @@ export function HousePanel() {
                 <span>
                   다음: <b>{next.label}</b>
                 </span>
-                <span className="house-cost">🌰 {next.cost}</span>
+                <span className="house-cost">💰 {next.cost}</span>
               </div>
               <p>{next.desc}</p>
               <ul className="house-perks">
@@ -97,9 +97,9 @@ export function HousePanel() {
               <span>
                 +{land.addTiles}평 넓히기 ({half * 2} → {land.next * 2}칸)
               </span>
-              <span className="house-cost">🌰 {land.cost}</span>
+              <span className="house-cost">💰 {land.cost}</span>
             </div>
-            <p>평당 도토리 1개예요.</p>
+            <p>평당 엽전 1개예요.</p>
             {landLocked && (
               <p className="house-lock">
                 🔒 집이 <b>{houseNeededForLand(land.next)}단계</b>({houseLevel(houseNeededForLand(land.next)).label})가 되면 더 넓힐 수 있어요. 지금 집은 땅을 {landCapFor(cur) * 2} × {landCapFor(cur) * 2}칸까지 넓힐 수 있어요.

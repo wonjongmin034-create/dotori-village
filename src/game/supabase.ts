@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 
-// 도토리 마을 클라우드 저장 (Supabase).
+// 신령섬 수호대 클라우드 저장 (Supabase).
 // anon 키는 브라우저에 넣는 용도의 공개 키입니다. (RLS 정책으로 접근 제어)
 // 로컬에서 가짜 서버로 시험할 때만 VITE_SUPABASE_URL 로 바꾼다. 평소엔 아래 주소.
 const SUPABASE_URL =

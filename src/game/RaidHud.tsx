@@ -37,7 +37,7 @@ export function RaidHud() {
   const [now, setNow] = useState(() => Date.now())
   const [busy, setBusy] = useState(false)
 
-  // 서버에 저장된 레이드 상태(남은 도전·클리어 여부)와 내 도토리·기록을 다시 받는다
+  // 서버에 저장된 레이드 상태(남은 도전·클리어 여부)와 내 엽전·기록을 다시 받는다
   const reload = async () => {
     if (busy) return
     setBusy(true)

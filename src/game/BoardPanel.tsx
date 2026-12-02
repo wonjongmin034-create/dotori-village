@@ -99,7 +99,7 @@ export function BoardPanel() {
           <div className="mission-view">
             <p className="mission-text">{mission.text}</p>
             <p className="mission-count">
-              전원 완료하면 <b>모두 +{mission.reward} 도토리</b>
+              전원 완료하면 <b>모두 +{mission.reward} 엽전</b>
             </p>
             <p className="mission-done-line">
               완료한 친구 <b>{mission.done.length}명</b>

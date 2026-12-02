@@ -35,14 +35,14 @@ export default defineConfig({
         navigateFallback: null,
       },
       manifest: {
-        name: '도토리 마을',
-        short_name: '도토리 마을',
-        description: '동물의 숲 스타일 학급운영 게임',
+        name: '신령섬 수호대',
+        short_name: '신령섬 수호대',
+        description: '우리 신화 속 섬을 가꾸고 지키는 학급운영 게임',
         start_url: '/dotori-village/',
         scope: '/dotori-village/',
         display: 'standalone',
         background_color: '#cfeef3',
-        theme_color: '#3e9b4f',
+        theme_color: '#2b3f78',
         lang: 'ko',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

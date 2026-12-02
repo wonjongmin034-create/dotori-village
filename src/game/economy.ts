@@ -1,16 +1,16 @@
-// 도토리 마을 경제 밸런스 — 여기 숫자만 바꾸면 난이도가 조절된다.
+// 신령섬 수호대 경제 밸런스 — 여기 숫자만 바꾸면 난이도가 조절된다.
 
 const SEC = 1000
 const MIN = 60 * SEC
 const HOUR = 60 * MIN
 const DAY = 24 * HOUR
 
-export const START_COINS = 30 // 처음 주는 도토리
-export const QUIZ_REWARD = 1 // 농장 돌봄(물주기·먹이주기·친구 돕기) 문제 하나 맞히면 주는 도토리
+export const START_COINS = 30 // 처음 주는 엽전
+export const QUIZ_REWARD = 1 // 농장 돌봄(물주기·먹이주기·친구 돕기) 문제 하나 맞히면 주는 엽전
 
 /* ---------- 오늘의 학습 (하루 할당 문제) ---------- */
 export const DAILY_PER_SUBJECT = 4 // 과목(국어·수학·사회·과학·영어)당 문제 수 → 하루 20문제
-// 처음에 맞히면 1점, 틀려서 힌트를 보고 두 번째에 맞히면 ½점. 점수가 절반(20문제 중 10점) 미만이면 도토리는 없다.
+// 처음에 맞히면 1점, 틀려서 힌트를 보고 두 번째에 맞히면 ½점. 점수가 절반(20문제 중 10점) 미만이면 엽전은 없다.
 export const DAILY_RETRY_CREDIT = 0.5
 // 점수 비율(맞힌 점수 ÷ 문제 수)에 따라 한꺼번에 지급 — 위에서부터 맞는 첫 칸
 export const DAILY_PAY: { rate: number; coins: number; label: string }[] = [
@@ -113,7 +113,7 @@ export function marketMult(day: string, pid: string): number {
 }
 export const sellPrice = (base: number, star: number, mult: number) => Math.max(1, Math.round(base * (STAR_MULT[star] ?? 1) * mult))
 
-/* ---------- 도토리 강화 게임 ---------- */
+/* ---------- 여의주 강화 게임 ---------- */
 // 하루 시도 제한 (도박 중독 방지)
 export const ENHANCE_DAILY_LIMIT = 20
 
@@ -121,7 +121,7 @@ export type EnhanceStep = {
   cost: number // 이 레벨에서 강화 시도 비용
   chance: number // 성공 확률 (0~1)
   onFail: number // 실패 시 레벨 변화 (0 = 유지, -1 = 한 단계 하락 …)
-  sell: number // 이 레벨에서 팔 때 받는 도토리
+  sell: number // 이 레벨에서 팔 때 받는 엽전
 }
 
 // ENHANCE[i] = 현재 +i 일 때의 정보. 마지막 항목(+9) 다음이 최고 레벨 +10.
@@ -149,21 +149,21 @@ export function enhanceSell(level: number): number {
   return ENHANCE[level].sell
 }
 
-// 우리 집 — 시작은 천막, 코인으로 단계 발전
+// 우리 집 — 시작은 움막, 엽전으로 단계 발전
 export type HouseLevel = { level: number; label: string; cost: number; desc: string }
 export const HOUSE_LEVELS: HouseLevel[] = [
-  { level: 1, label: '천막', cost: 0, desc: '작지만 아늑한 시작' },
-  { level: 2, label: '통나무 오두막', cost: 45, desc: '지붕과 문이 생겼어요' },
-  { level: 3, label: '아담한 집', cost: 130, desc: '창문과 굴뚝, 작은 현관' },
-  { level: 4, label: '이층집', cost: 340, desc: '위층이 생겨 넓어졌어요' },
-  { level: 5, label: '큰 저택', cost: 750, desc: '정원과 기둥이 있는 저택' },
-  { level: 6, label: '탑이 있는 저택', cost: 1500, desc: '망루(탑)가 달린 넓은 저택' },
-  { level: 7, label: '작은 성', cost: 2800, desc: '성벽과 깃발이 있는 작은 성' },
-  { level: 8, label: '도토리 궁전', cost: 5000, desc: '마을에서 가장 웅장한 궁전' },
+  { level: 1, label: '움막', cost: 0, desc: '나뭇가지를 엮은 첫 보금자리' },
+  { level: 2, label: '초가집', cost: 45, desc: '흙벽과 볏짚 지붕이 생겼어요' },
+  { level: 3, label: '기와집', cost: 130, desc: '튼튼한 기와지붕과 창살문' },
+  { level: 4, label: '한옥', cost: 340, desc: 'ㄱ자 집에 마당과 장독대' },
+  { level: 5, label: '솟을대문 한옥', cost: 750, desc: '높은 대문과 연못이 있는 큰 한옥' },
+  { level: 6, label: '누각 한옥', cost: 1500, desc: '2층 누각이 달린 한옥' },
+  { level: 7, label: '산성', cost: 2800, desc: '성벽과 성문 누각이 있는 작은 성' },
+  { level: 8, label: '신령 궁궐', cost: 5000, desc: '섬에서 가장 웅장한 궁궐' },
 ]
 export const MAX_HOUSE_LEVEL = HOUSE_LEVELS.length
 
-// 밭·우리는 무료라서 무한정 늘리면 도토리가 끝없이 불어난다 → 집 단계에 따라 개수 제한.
+// 밭·우리는 무료라서 무한정 늘리면 엽전이 끝없이 불어난다 → 집 단계에 따라 개수 제한.
 // 밭 3~10개, 우리 2~9개 (집 1~8단계). 이미 더 많이 가진 학생은 그대로 두고 새로 놓기만 막는다.
 export const FARM_LIMIT_TYPES = ['plot', 'coop'] as const
 export function farmLimit(type: string, level: number | undefined): number | null {
@@ -180,7 +180,7 @@ export const houseLevel = (n: number | undefined) =>
 export const LAND_START = 5 // 처음: 10 x 10 = 100평
 export const LAND_MAX = 30 // 최대: 60 x 60 (8단계 집)
 export const LAND_STEP = 1 // 한 번 넓히면 반쪽 +1 (가로세로 각 +2)
-export const LAND_PRICE_PER_TILE = 1 // 평당 도토리
+export const LAND_PRICE_PER_TILE = 1 // 평당 엽전
 export const LAND_OLD = 17 // 예전(둥근) 마을 크기 — 기존 학생은 이걸로 유지
 
 // 땅은 집 단계에 따라 넓힐 수 있는 한계가 있다 (집 1~8단계 → 반쪽 7·9·11·14·18·22·26·30 = 14×14 ~ 60×60칸).

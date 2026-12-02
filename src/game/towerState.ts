@@ -8,10 +8,10 @@ import { QUIZ_MS, canEnter, heartsFor, isTowerTester, towerStage, STAGE_COUNT } 
 import { judgeTower, towerQuiz, type TowerQ } from './towerQuestions'
 import { hooks, simStart, simStop } from './towerSim'
 
-// 도토리 탑 진행: 입장 → (잠깐 소개) → 몬스터 사냥 → 보물상자 → 문제 3개 → 클리어 / 실패
+// 요괴 굴 진행: 입장 → (잠깐 소개) → 몬스터 사냥 → 보물상자 → 문제 3개 → 클리어 / 실패
 //  · 입장하면 입장권 1장을 쓴다 (몬스터에게 지거나, 상자 문제를 틀려도 돌려받지 못한다)
 //  · 상자 문제는 하나라도 틀리면 클리어가 아니다 (몬스터부터 다시)
-//  · 처음 깬 단계에만 도토리와 칭호를 준다
+//  · 처음 깬 단계에만 엽전과 칭호를 준다
 
 export type TowerPhase = 'idle' | 'intro' | 'fight' | 'chest' | 'quiz' | 'clear' | 'fail'
 export type Standing = { student: string; best: number; updated_at: string }

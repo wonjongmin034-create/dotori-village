@@ -215,7 +215,7 @@ function OmokPanel({ result }: { result: RewardResult | null }) {
             {result ? (
               result.coins > 0 ? (
                 <em>
-                  도토리 +{result.coins} 🌰 · 승점 +{result.points}
+                  엽전 +{result.coins} 💰 · 승점 +{result.points}
                 </em>
               ) : (
                 <em className="none">{result.note}</em>
@@ -295,7 +295,7 @@ function Dashboard({ onClose }: { onClose: () => void }) {
         </p>
 
         {db === 'missing' && (
-          <p className="omok-warn">순위 저장소가 아직 준비되지 않았어요. (선생님: schema-7-omok.sql 실행 필요) 게임·도토리는 그대로 받아요.</p>
+          <p className="omok-warn">순위 저장소가 아직 준비되지 않았어요. (선생님: schema-7-omok.sql 실행 필요) 게임·엽전은 그대로 받아요.</p>
         )}
 
         <h4>이번 주 순위</h4>
@@ -339,7 +339,7 @@ function Dashboard({ onClose }: { onClose: () => void }) {
         <ul className="omok-rules">
           <li>가로·세로·대각선으로 같은 색 돌 5개 이상을 이으면 이겨요. 선(흑)은 무작위!</li>
           <li>
-            이기면 도토리 {REWARD_WIN}개·승점 {POINTS_WIN}점, 지면 도토리 {REWARD_LOSS}개, 비기면 도토리 {REWARD_DRAW}개·승점 {POINTS_DRAW}점
+            이기면 엽전 {REWARD_WIN}개·승점 {POINTS_WIN}점, 지면 엽전 {REWARD_LOSS}개, 비기면 엽전 {REWARD_DRAW}개·승점 {POINTS_DRAW}점
           </li>
           <li>같은 친구와는 몇 번이든 둘 수 있지만 보상·승점은 하루 {PAIR_LIMIT}판까지예요</li>
           <li>

@@ -303,8 +303,8 @@ function Result() {
             <span>연습이라 보상은 없어요 🙂</span>
           ) : (
             <>
-              {r.coins > 0 && <b className="coin">🌰 +{r.coins} 도토리</b>}
-              {r.won && r.iMvp && <b className="mvp">👑 MVP! 보너스 도토리 포함</b>}
+              {r.coins > 0 && <b className="coin">💰 +{r.coins} 엽전</b>}
+              {r.won && r.iMvp && <b className="mvp">👑 MVP! 보너스 엽전 포함</b>}
               {r.titleUp && <b className="title">🏅 새 칭호: {r.titleUp}</b>}
               {r.coins === 0 && !r.won && <span>다음에는 페이즈를 더 넘겨 봐요!</span>}
             </>

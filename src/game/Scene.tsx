@@ -14,7 +14,7 @@ import { MyPet, RemotePets } from './PetFollower'
 import { Plaza } from './PlazaScene'
 import { useVillage, viewItems } from './store'
 import { downgradeGfx, useGfx } from './gfx'
-import { Clouds, SkyDome, nowHour, skyAt, skyLive, sunDirAt } from './SkyDome'
+import { Clouds, Horizon, HorizonClouds, SkyDome, nowHour, skyAt, skyLive, sunDirAt } from './SkyDome'
 import { GfxRig, Sun } from './GfxRig'
 import { useOmok } from './omokState'
 import { OmokThrottle } from './OmokThrottle'
@@ -96,6 +96,8 @@ export function Scene() {
 
       {open && <SkyDome sky={sky} />}
       {open && !editing && !lite && <Clouds night={sky.night} />}
+      {open && !inDef && <Horizon night={sky.night} haze={sky.fog} />}
+      {open && !inDef && !lite && <HorizonClouds night={sky.night} haze={sky.fog} />}
 
       {editing && (
         <Grid
@@ -120,11 +122,11 @@ export function Scene() {
           position={[0, 0.02, 0]}
           scale={44}
           resolution={512}
-          blur={2.5}
-          opacity={0.42}
+          blur={2}
+          opacity={0.6}
           far={9}
           frames={1}
-          color="#2e5030"
+          color="#22402a"
         />
       )}
 

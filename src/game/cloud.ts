@@ -194,7 +194,7 @@ export function logout() {
 /* ---------- 마을 상태 밀어올리기 ---------- */
 
 // 같은 학생이 여러 기기(학교 크롬북·집 태블릿)나 여러 창에서 들어와도 서로 덮어쓰지 않게 "판 번호(rev)"를 쓴다.
-//  · 서버의 rev 는 도토리나 마을이 바뀔 때마다 서버가 1씩 올린다 (supabase/schema-13 의 트리거 — 선생님의 복원도 포함).
+//  · 서버의 rev 는 엽전이나 마을이 바뀔 때마다 서버가 1씩 올린다 (supabase/schema-13 의 트리거 — 선생님의 복원도 포함).
 //  · 내가 마지막으로 맞춘 rev 와 서버 rev 가 같을 때만 저장한다. 다르면 다른 곳에서 먼저 바뀐 것 → 덮어쓰지 않고 서버 값을 다시 받는다.
 //  · 저장은 한 번에 하나씩만 보낸다 (내 저장끼리 부딪히지 않게).
 //  · schema-13 을 실행하기 전(rev 칸이 없음)에는 예전처럼 그냥 저장한다.
@@ -328,7 +328,7 @@ function queueVillagePush() {
   }, 1500)
 }
 
-// 학생이 "새로 불러오기"를 눌렀을 때: 아직 못 보낸 내 변경이 있으면 먼저 보내고, 서버에 저장된 도토리·기록을 다시 받아 화면을 맞춘다.
+// 학생이 "새로 불러오기"를 눌렀을 때: 아직 못 보낸 내 변경이 있으면 먼저 보내고, 서버에 저장된 엽전·기록을 다시 받아 화면을 맞춘다.
 // 보내기에 실패하면(인터넷 문제) 서버의 옛 값으로 덮어쓰지 않도록 불러오지 않는다.
 export type RefreshResult = 'ok' | 'offline' | 'nosession'
 export async function refreshMine(): Promise<RefreshResult> {
@@ -447,7 +447,7 @@ async function pushHomework() {
   }
 }
 
-/* ---------- 선생님이 준 도토리 받기 ---------- */
+/* ---------- 선생님이 준 엽전 받기 ---------- */
 
 async function pollGrants() {
   const { session } = useVillage.getState()
@@ -761,7 +761,7 @@ export async function teacherChangePin(classCode: string, current: string, next:
   }
 }
 
-// 이름이 적혀 있는 목록(최근 도토리 지급의 "받은 사람", 공동 미션의 "완료한 사람")에서 이름을 바꾸거나(to) 지운다(null)
+// 이름이 적혀 있는 목록(최근 엽전 지급의 "받은 사람", 공동 미션의 "완료한 사람")에서 이름을 바꾸거나(to) 지운다(null)
 async function replaceNameInLists(classCode: string, from: string, to: string | null) {
   const since = new Date(Date.now() - 8 * 86400_000).toISOString()
   const { data: gs } = await supabase.from('grants').select('id, consumed_by').eq('class_code', classCode).gt('created_at', since)
@@ -781,7 +781,7 @@ async function replaceNameInLists(classCode: string, from: string, to: string | 
 
 export type RenameResult = 'ok' | 'invalid' | 'exists' | 'missing' | 'network'
 
-// 학생 닉네임 바꾸기: 마을·오목 기록·탑 순위·학습지 제출·도토리 지급 기록의 이름을 모두 새 이름으로
+// 학생 닉네임 바꾸기: 마을·오목 기록·탑 순위·학습지 제출·엽전 지급 기록의 이름을 모두 새 이름으로
 export async function teacherRenameStudent(classCode: string, oldName: string, newName: string): Promise<RenameResult> {
   return renameAccount(classCode, oldName, newName)
 }

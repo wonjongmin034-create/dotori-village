@@ -1,9 +1,10 @@
 import type { ReactElement } from 'react'
 import { toonGradient } from './toon'
 import { Plot, Coop } from './FarmStructures'
+import { Chorong, Jangseung, Jeongja, SinryeongTree, Sonamu, Sotdae, Stonewall } from './sinryeongModels'
 
 // M2 카탈로그 — 기본 도형 로우폴리. 나중에 Kenney / Quaternius glTF 로 교체.
-// cost: 0 = 무료, 그 외 = 도토리 필요. category: 꾸미기 / 농사 / 가축.
+// cost: 0 = 무료, 그 외 = 엽전 필요. category: 꾸미기 / 농사 / 가축.
 
 const LEAF = '#4f9e57'
 const LEAF2 = '#63b56b'
@@ -27,6 +28,32 @@ export type CatalogEntry = {
 }
 
 /* ---------- 무료 기본 꾸미기 ---------- */
+
+// 장독대 (항아리 셋)
+function Jangdok(): ReactElement {
+  return (
+    <group>
+      {(
+        [
+          [0, 0, 0.26],
+          [0.32, 0.3, 0.2],
+          [-0.3, 0.32, 0.18],
+        ] as const
+      ).map(([x, z, r], i) => (
+        <group key={i}>
+          <mesh position={[x, r * 1.05, z]} scale={[1, 1.15, 1]}>
+            <sphereGeometry args={[r, 12, 9]} />
+            <meshToonMaterial gradientMap={toonGradient} color="#6a3f2a" />
+          </mesh>
+          <mesh position={[x, r * 2.15, z]}>
+            <cylinderGeometry args={[r * 0.65, r * 0.65, 0.06, 10]} />
+            <meshToonMaterial gradientMap={toonGradient} color="#4a2c1c" />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
 
 function Tree(): ReactElement {
   return (
@@ -438,8 +465,19 @@ export const CATALOG: CatalogEntry[] = [
   { type: 'bigtree', label: '큰나무', emoji: '🌳', cost: 15, category: 'decor', model: <BigTree /> },
   { type: 'cherry', label: '벚나무', emoji: '🌸', cost: 22, category: 'decor', model: <CherryTree /> },
   { type: 'stonepath', label: '돌길', emoji: '🪧', cost: 6, category: 'decor', model: <StonePath /> },
-  { type: 'gardenlight', label: '정원등', emoji: '🏮', cost: 10, category: 'decor', model: <GardenLight /> },
+  { type: 'gardenlight', label: '정원등', emoji: '💡', cost: 10, category: 'decor', model: <GardenLight /> },
   { type: 'fountain', label: '분수대', emoji: '⛲', cost: 40, category: 'decor', model: <Fountain /> },
+
+  // 신령섬 꾸미기
+  { type: 'sonamu', label: '굽은 소나무', emoji: '🌲', cost: 12, category: 'decor', model: <Sonamu /> },
+  { type: 'stonewall', label: '돌담', emoji: '🧱', cost: 6, category: 'decor', model: <Stonewall from={[-0.8, 0]} to={[0.8, 0]} /> },
+  { type: 'jangdok', label: '장독대', emoji: '🏺', cost: 10, category: 'decor', model: <Jangdok /> },
+  { type: 'sotdae', label: '솟대', emoji: '🐦', cost: 8, category: 'decor', model: <Sotdae /> },
+  { type: 'chorong', label: '청사초롱', emoji: '🏮', cost: 12, category: 'decor', model: <Chorong glow={0.6} light={false} /> },
+  { type: 'jangseung', label: '천하대장군', emoji: '🗿', cost: 15, category: 'decor', model: <Jangseung /> },
+  { type: 'jangseung2', label: '지하여장군', emoji: '🗿', cost: 15, category: 'decor', model: <Jangseung female /> },
+  { type: 'jeongja', label: '정자', emoji: '⛩️', cost: 45, category: 'decor', model: <Jeongja /> },
+  { type: 'sinryeong', label: '신령나무', emoji: '🌳', cost: 60, category: 'decor', model: <SinryeongTree /> },
 
   // 농사 · 가축
   { type: 'plot', label: '밭', emoji: '🟫', cost: 0, category: 'farm', model: <Plot /> },

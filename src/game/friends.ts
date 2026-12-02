@@ -27,7 +27,7 @@ const validItems = (raw: unknown): PlacedItem[] =>
       ) as PlacedItem[])
     : []
 
-// 같은 반 친구 목록 (내 이름 제외). 비밀번호·도토리는 가져오지 않는다.
+// 같은 반 친구 목록 (내 이름 제외). 비밀번호·엽전은 가져오지 않는다.
 export async function fetchFriends(): Promise<Friend[] | null> {
   const { session } = useVillage.getState()
   if (!session) return null

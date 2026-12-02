@@ -1,6 +1,6 @@
 import type { CharacterRefs } from './Character'
 
-// 탈 것 — 옷장의 "탈 것" 칸에서 도토리로 산다. 비싼 것일수록 빠르다.
+// 탈 것 — 옷장의 "탈 것" 칸에서 엽전으로 산다. 비싼 것일수록 빠르다.
 // 가격은 wardrobe.ts 에 있다 (옷장 카탈로그와 같은 방식으로 사고 쓴다).
 export type RideDef = {
   id: string

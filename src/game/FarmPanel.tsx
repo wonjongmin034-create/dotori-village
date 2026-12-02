@@ -75,8 +75,8 @@ export function FarmPanel() {
                   <button key={c.id} type="button" className="farm-opt" disabled={cost > coins} onClick={() => plantCrop(key, c.id, fert)}>
                     <span className="opt-emoji">{c.emoji}</span>
                     <span className="opt-name">{c.label}</span>
-                    <span className="opt-cost">{cost === 0 ? '무료' : `🌰 ${cost}`}</span>
-                    <span className="opt-reward">★★★ 약 🌰{sellPrice(c.base, 3, 1)}</span>
+                    <span className="opt-cost">{cost === 0 ? '무료' : `💰 ${cost}`}</span>
+                    <span className="opt-reward">★★★ 약 💰{sellPrice(c.base, 3, 1)}</span>
                     <span className="opt-time">{d}일 돌보기</span>
                   </button>
                 )
@@ -117,7 +117,7 @@ export function FarmPanel() {
                         : '💧 오늘 물을 줄 수 있어요'}
                   </div>
                   {wilt && <div className="farm-wilt">🥀 며칠 동안 못 돌봐서 시들었어요 (★ 하나 줄어요)</div>}
-                  <div className="farm-price">오늘 시장에서 약 🌰 {price}</div>
+                  <div className="farm-price">오늘 시장에서 약 💰 {price}</div>
                 </div>
                 {rules}
                 <div className="farm-actions">
@@ -144,9 +144,9 @@ export function FarmPanel() {
                 <button key={a.id} type="button" className="farm-opt" disabled={a.cost > coins} onClick={() => buyAnimal(key, a.id)}>
                   <span className="opt-emoji">{a.emoji}</span>
                   <span className="opt-name">{a.label}</span>
-                  <span className="opt-cost">{a.cost === 0 ? '무료' : `🌰 ${a.cost}`}</span>
+                  <span className="opt-cost">{a.cost === 0 ? '무료' : `💰 ${a.cost}`}</span>
                   <span className="opt-reward">
-                    {a.produceEmoji} ★★★ 약 🌰{sellPrice(a.base, 3, 1)}
+                    {a.produceEmoji} ★★★ 약 💰{sellPrice(a.base, 3, 1)}
                   </span>
                   <span className="opt-time">먹이 {a.need}일마다</span>
                 </button>
@@ -186,7 +186,7 @@ export function FarmPanel() {
                   </div>
                   {wilt && <div className="farm-wilt">😢 며칠 동안 굶어서 기운이 없어요 (★ 하나 줄어요)</div>}
                   <div className="farm-price">
-                    {def.produceEmoji} 오늘 시장에서 약 🌰 {price}
+                    {def.produceEmoji} 오늘 시장에서 약 💰 {price}
                   </div>
                 </div>
                 {rules}

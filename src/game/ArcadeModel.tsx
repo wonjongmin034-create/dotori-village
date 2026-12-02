@@ -4,14 +4,14 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useVillage } from './store'
 
-/* ---------- 레벨별 도토리 겉모습 ---------- */
+/* ---------- 레벨별 여의주 겉모습 (낮을 땐 흰 구슬 → 푸른 → 금빛) ---------- */
 function acornStyle(lv: number) {
   const t = Math.min(1, lv / 10)
   const shell =
-    lv >= 8 ? '#ffe9a8' : lv >= 5 ? '#f2c14e' : lv >= 3 ? '#cf9a52' : '#8a5a33'
-  const cap = lv >= 8 ? '#e6ad4e' : lv >= 5 ? '#b9822e' : '#6f4726'
+    lv >= 8 ? '#fff1b8' : lv >= 5 ? '#f6cf5e' : lv >= 3 ? '#bfe4ff' : '#dfe7ee'
+  const cap = lv >= 8 ? '#ff9a3a' : lv >= 5 ? '#ffb43a' : lv >= 3 ? '#7fc4ff' : '#b9d4ea' // 여의주를 감싼 불꽃 색
   const emissive =
-    lv >= 8 ? '#ffcf6a' : lv >= 5 ? '#ffb43a' : lv >= 3 ? '#7a4a1f' : '#000000'
+    lv >= 8 ? '#ffcf6a' : lv >= 5 ? '#ffb43a' : lv >= 3 ? '#4a8fd0' : '#000000'
   const emissiveIntensity = lv >= 3 ? Math.min(1.3, (lv - 2) * 0.22) : 0
   const scale = 1 + t * 0.6
   const sparks = lv >= 4 ? Math.min(10, lv - 2) : 0
@@ -53,8 +53,8 @@ function Acorn({
 
   return (
     <group ref={g} position={[0, 1.85, 0]}>
-      {/* 몸통 */}
-      <mesh scale={[1, 1.15, 1]}>
+      {/* 여의주 (구슬) */}
+      <mesh>
         <sphereGeometry args={[0.34, 20, 16]} />
         <meshStandardMaterial
           color={s.shell}
@@ -64,15 +64,16 @@ function Acorn({
           metalness={level >= 5 ? 0.5 : 0}
         />
       </mesh>
-      {/* 뚜껑 */}
-      <mesh position={[0, 0.26, 0]} scale={[1.15, 0.6, 1.15]}>
-        <sphereGeometry args={[0.34, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
-        <meshToonMaterial gradientMap={toonGradient} color={s.cap} />
-      </mesh>
-      {/* 꼭지 */}
-      <mesh position={[0, 0.48, 0]}>
-        <cylinderGeometry args={[0.03, 0.045, 0.14, 6]} />
-        <meshToonMaterial gradientMap={toonGradient} color="#5b3a1e" />
+      {/* 구슬을 감싸고 타오르는 불꽃 세 갈래 */}
+      {[0, 1, 2].map((k) => (
+        <mesh key={k} position={[Math.cos((k / 3) * Math.PI * 2) * 0.2, 0.3, Math.sin((k / 3) * Math.PI * 2) * 0.2]} rotation={[Math.sin((k / 3) * Math.PI * 2) * 0.5, 0, -Math.cos((k / 3) * Math.PI * 2) * 0.5]}>
+          <coneGeometry args={[0.09, 0.32, 6]} />
+          <meshToonMaterial gradientMap={toonGradient} color={s.cap} emissive={s.cap} emissiveIntensity={0.5} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.42, 0]}>
+        <coneGeometry args={[0.1, 0.38, 6]} />
+        <meshToonMaterial gradientMap={toonGradient} color={s.cap} emissive={s.cap} emissiveIntensity={0.5} />
       </mesh>
 
       {/* 아우라 링 */}

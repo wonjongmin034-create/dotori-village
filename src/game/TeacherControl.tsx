@@ -63,7 +63,7 @@ export function TeacherControl({ classCode, flash }: { classCode: string; flash:
       ) : (
         <>
           <p className="dash-note">
-            서버가 힘들어하거나 수업에 집중해야 할 때 닫아요. 닫으면 광장·친구 마을 놀러 가기·오목이 멈추고, 내 마을 꾸미기·학습·도토리는 그대로예요.
+            서버가 힘들어하거나 수업에 집중해야 할 때 닫아요. 닫으면 광장·친구 마을 놀러 가기·오목이 멈추고, 내 마을 꾸미기·학습·엽전은 그대로예요.
           </p>
           <label className="dash-switch">
             <input type="checkbox" disabled={busy || ctl === null} checked={ctl !== null && ctl.closed} onChange={(e) => void setClosed(e.target.checked)} />
@@ -73,7 +73,7 @@ export function TeacherControl({ classCode, flash }: { classCode: string; flash:
             🔄 학생 전원 다시 접속시키기
           </button>
           <p className="dash-note" style={{ marginTop: 6 }}>
-            화면이 이상하거나 연결이 꼬였을 때 눌러요. 학생들은 몇 초 안에 자기 마을로 돌아와 자동으로 다시 접속해요. (도토리·마을은 그대로 저장돼요)
+            화면이 이상하거나 연결이 꼬였을 때 눌러요. 학생들은 몇 초 안에 자기 마을로 돌아와 자동으로 다시 접속해요. (엽전·마을은 그대로 저장돼요)
           </p>
           <label className="dash-switch" style={{ marginTop: 12 }}>
             <input type="checkbox" disabled={busy || ctl === null} checked={ctl !== null && ctl.raidPractice} onChange={(e) => void setPractice(e.target.checked)} />
@@ -93,7 +93,7 @@ export function TeacherControl({ classCode, flash }: { classCode: string; flash:
             ⚔️ 오늘 보스 도전 횟수 초기화
           </button>
           <p className="dash-note" style={{ marginTop: 6 }}>
-            학생들이 하루 5번을 다 썼을 때 눌러요. 지금까지 쓴 횟수가 0으로 돌아가서 오늘 5번을 다시 도전할 수 있어요. (이미 깬 보스의 도토리는 그대로예요)
+            학생들이 하루 5번을 다 썼을 때 눌러요. 지금까지 쓴 횟수가 0으로 돌아가서 오늘 5번을 다시 도전할 수 있어요. (이미 깬 보스의 엽전은 그대로예요)
           </p>
         </>
       )}

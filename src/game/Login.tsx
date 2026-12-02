@@ -67,8 +67,8 @@ export function Login({
   return (
     <div className="login-screen">
       <div className="login-card">
-        <div className="login-logo">🌰</div>
-        <h1>도토리 마을</h1>
+        <div className="login-logo">🐯</div>
+        <h1>신령섬 수호대</h1>
 
         <div className="login-tabs">
           <button

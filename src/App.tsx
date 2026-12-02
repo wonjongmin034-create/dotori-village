@@ -185,7 +185,7 @@ export default function App() {
     return (
       <div className="login-screen">
         <div className="login-card">
-          <div className="login-logo">🌰</div>
+          <div className="login-logo">🐯</div>
           <p className="login-sub">불러오는 중…</p>
         </div>
       </div>
@@ -251,18 +251,18 @@ export default function App() {
 
       <div className="hud">
         <div className="badge">
-          <b>도토리 마을</b>
+          <b>신령섬 수호대</b>
           <span>
             {towerOn
-              ? '도토리 탑'
+              ? '요괴 굴'
               : defRoom != null
-              ? `도토리 나무 수비대 ${defRoom}번 방`
+              ? `신령나무 수호전 ${defRoom}번 방`
               : raidRoom
               ? '학급 레이드 · 거인 토벌'
               : bossRoom != null
               ? `보스 방 ${bossRoom}번 · ${Math.max(bossCount, roomCount + 1)}/4명`
               : plaza != null
-              ? `도토리 광장 ${plaza}번 · ${roomCount + 1}/${MAX_IN_ROOM}명`
+              ? `신령섬 광장 ${plaza}번 · ${roomCount + 1}/${MAX_IN_ROOM}명`
               : visiting
               ? `${visiting.name}의 마을 놀러 옴`
               : editing
@@ -275,7 +275,7 @@ export default function App() {
         </div>
 
         <GfxButton />
-        <div className="coinbar">🌰 {coins}</div>
+        <div className="coinbar">💰 {coins}</div>
 
         {plaza != null && <OmokHud />}
         {bossRoom != null && <BossHud />}
@@ -436,7 +436,7 @@ export default function App() {
               : plaza != null
               ? '친구들과 만나는 광장이에요 · 😊 이모티콘으로 인사해 보세요'
               : visiting
-              ? '친구 집을 탭하면 오두막 레벨을 볼 수 있어요 · 구경만 할 수 있어요'
+              ? '친구 집을 탭하면 집 단계를 볼 수 있어요 · 구경만 할 수 있어요'
               : coarse
                 ? '밭·우리·게시판을 탭 · 끌어서 카메라 · 두 손가락 확대'
                 : 'WASD 이동 · Space 점프 · 밭/우리/게시판 클릭 · 드래그 카메라 · 휠 확대'}
@@ -523,7 +523,7 @@ export default function App() {
                     <span className="ico">{entry.emoji}</span>
                     <span className="lbl">{entry.label}</span>
                     <span className="price">
-                      {limit !== null ? `${have}/${limit}개` : entry.cost === 0 ? '무료' : `🌰${entry.cost}`}
+                      {limit !== null ? `${have}/${limit}개` : entry.cost === 0 ? '무료' : `💰${entry.cost}`}
                     </span>
                   </button>
                 )

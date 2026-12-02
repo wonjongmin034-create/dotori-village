@@ -9,7 +9,7 @@ import { useVillage } from './store'
 import { dateKey } from './lunch'
 import { sfxSuccess, sfxFail, sfxBig } from './sfx'
 
-const acornEmoji = (lv: number) => (lv >= 9 ? '🌟' : lv >= 6 ? '✨' : lv >= 3 ? '🌰' : '🌰')
+const acornEmoji = (lv: number) => (lv >= 9 ? '🌟' : lv >= 6 ? '✨' : lv >= 3 ? '🔮' : '🔮')
 
 export function ArcadePanel() {
   const arc = useVillage((s) => s.items.find((i) => i.key === s.activeFarm && i.type === 'arcade'))
@@ -46,7 +46,7 @@ export function ArcadePanel() {
           <button type="button" className="farm-x" onClick={close} aria-label="닫기">
             ✕
           </button>
-          <h3>🎰 도토리 강화</h3>
+          <h3>🎰 여의주 강화</h3>
           <div className="arc-acorn">
             <div className="arc-orb lv0">🔒</div>
           </div>
@@ -72,7 +72,7 @@ export function ArcadePanel() {
         <button type="button" className="farm-x" onClick={close} aria-label="닫기">
           ✕
         </button>
-        <h3>🎰 도토리 강화</h3>
+        <h3>🎰 여의주 강화</h3>
 
         <div className="arc-acorn">
           <div className={`arc-orb lv${Math.min(10, level)}`}>{acornEmoji(level)}</div>
@@ -85,11 +85,11 @@ export function ArcadePanel() {
 
         <div className="arc-info">
           {maxed ? (
-            <p>최고 레벨이에요! 팔면 큰 도토리를 받아요.</p>
+            <p>최고 레벨이에요! 팔면 큰 엽전을 받아요.</p>
           ) : step ? (
             <ul>
               <li>
-                강화 비용 <b>🌰 {step.cost}</b>
+                강화 비용 <b>💰 {step.cost}</b>
               </li>
               <li>
                 성공 확률 <b>{Math.round(step.chance * 100)}%</b>
@@ -106,7 +106,7 @@ export function ArcadePanel() {
           ) : null}
           {sellPrice > 0 && (
             <p className="arc-sellinfo">
-              지금 팔면 <b>+{sellPrice} 도토리</b>
+              지금 팔면 <b>+{sellPrice} 엽전</b>
             </p>
           )}
         </div>

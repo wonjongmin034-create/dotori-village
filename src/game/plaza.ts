@@ -5,7 +5,7 @@ import { COLLIDERS, GATE_Z, PLAZA_RADIUS } from './plazaLayout'
 import { standUp } from './omokState'
 import { isClosed, CLOSED_TEXT } from './control'
 
-// 도토리 광장 — 같은 반 친구들이 모이는 공동 장소.
+// 신령섬 광장 — 같은 반 친구들이 모이는 공동 장소.
 // 방 하나에 MAX_IN_ROOM(10)명까지. 꽉 차면 다음 번호의 광장으로 자동으로 옮겨 간다.
 // 자리(나무·분수·숨는 곳 등)는 plazaLayout.ts 에 있다.
 

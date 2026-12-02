@@ -92,11 +92,11 @@ export function DailyLearnPanel() {
             <div className="learn-total">
               {pay > 0 ? (
                 <>
-                  오늘 받는 도토리 <b>🌰 {pay}</b>
+                  오늘 받는 엽전 <b>💰 {pay}</b>
                 </>
               ) : (
                 <>
-                  {need}점 이상이어야 도토리를 받아요.
+                  {need}점 이상이어야 엽전을 받아요.
                   <br />
                   내일 다시 도전! 💪
                 </>
@@ -109,7 +109,7 @@ export function DailyLearnPanel() {
                 <tr key={t.rate} className={tier?.rate === t.rate ? 'on' : ''}>
                   <td>{Math.ceil(total * t.rate - 1e-9)}점 이상</td>
                   <td>{t.label}</td>
-                  <td>🌰 {t.coins}</td>
+                  <td>💰 {t.coins}</td>
                 </tr>
               ))}
             </tbody>
@@ -118,7 +118,7 @@ export function DailyLearnPanel() {
             <p className="learn-claimed">이미 받았어요. 내일 새 문제로 또 만나요! 👋</p>
           ) : (
             <button type="button" className="primary wide" onClick={claimDaily}>
-              {pay > 0 ? '🌰 도토리 받기' : '확인'}
+              {pay > 0 ? '💰 엽전 받기' : '확인'}
             </button>
           )}
         </div>
@@ -196,7 +196,7 @@ export function DailyLearnPanel() {
 
         {!fb && !retrying && (
           <p className="learn-hint">
-            처음에 맞히면 1점! 틀리면 힌트를 보고 한 번 더 풀 수 있어요(½점). 절반 이상 점수를 모아야 도토리를 받아요.
+            처음에 맞히면 1점! 틀리면 힌트를 보고 한 번 더 풀 수 있어요(½점). 절반 이상 점수를 모아야 엽전을 받아요.
           </p>
         )}
       </div>

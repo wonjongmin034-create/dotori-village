@@ -376,10 +376,10 @@ function judge(q: BossQ, p: Answer | undefined, timeout: boolean): { ok: boolean
     const draw = me === b
     return { ok: !draw && (me + 2) % 3 === b, draw, text: `보스: ${HANDS[b]}`, pick: HANDS[me] }
   }
-  const count = 1 + Math.floor(Math.random() * 9) // 홀짝: 보스가 도토리 1~9개를 쥐고 있다
+  const count = 1 + Math.floor(Math.random() * 9) // 홀짝: 보스가 엽전 1~9개를 쥐고 있다
   const odd = count % 2 === 1
   const me = typeof p === 'number' ? p : -1
-  return { ok: !timeout && me >= 0 && odd === (me === 0), draw: false, text: `도토리 ${count}개 → ${odd ? '홀수' : '짝수'}`, pick: me === 0 ? '홀수' : me === 1 ? '짝수' : undefined }
+  return { ok: !timeout && me >= 0 && odd === (me === 0), draw: false, text: `엽전 ${count}개 → ${odd ? '홀수' : '짝수'}`, pick: me === 0 ? '홀수' : me === 1 ? '짝수' : undefined }
 }
 
 function pickTier(ph: number): 1 | 2 | 3 {

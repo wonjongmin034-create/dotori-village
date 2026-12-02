@@ -408,12 +408,12 @@ function judge(q: BossQ, p: Answer | undefined, timeout: boolean): Judged {
     const ok = !draw && (me + 2) % 3 === b // 바위(1)는 가위(0)를, 보(2)는 바위(1)를, 가위(0)는 보(2)를 이긴다
     return { ok, draw, pickIdx: me, aIdx: -1, ansText: `보스: ${HANDS[b]}`, pickText: HANDS[me] }
   }
-  // 홀짝: 보스가 도토리 1~9개를 쥐고 있다
+  // 홀짝: 보스가 엽전 1~9개를 쥐고 있다
   const count = 1 + Math.floor(Math.random() * 9)
   const odd = count % 2 === 1
   const me = typeof p === 'number' ? p : -1
   const ok = !timeout && me >= 0 && odd === (me === 0)
-  return { ok, draw: false, pickIdx: me, aIdx: -1, ansText: `도토리 ${count}개 → ${odd ? '홀수' : '짝수'}`, pickText: me === 0 ? '홀수' : me === 1 ? '짝수' : undefined }
+  return { ok, draw: false, pickIdx: me, aIdx: -1, ansText: `엽전 ${count}개 → ${odd ? '홀수' : '짝수'}`, pickText: me === 0 ? '홀수' : me === 1 ? '짝수' : undefined }
 }
 
 function validAnswer(q: BossQ, p: unknown): boolean {

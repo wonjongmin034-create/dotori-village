@@ -71,14 +71,14 @@ export function BarnPanel() {
                           <div key={star} className="barn-star">
                             <span className="farm-stars">{starText(star)}</span>
                             <span>
-                              {n}개 · 개당 🌰{price}
+                              {n}개 · 개당 💰{price}
                             </span>
                             <button type="button" onClick={() => sell(pid, star, 1)}>
                               1개 팔기
                             </button>
                             {n > 1 && (
                               <button type="button" onClick={() => sell(pid, star, n)}>
-                                모두 (🌰{price * n})
+                                모두 (💰{price * n})
                               </button>
                             )}
                           </div>
@@ -92,7 +92,7 @@ export function BarnPanel() {
             {rows.length > 0 && (
               <div className="farm-actions">
                 <button type="button" className="primary" onClick={sellAll}>
-                  💰 전부 팔기 (+{total} 도토리)
+                  💰 전부 팔기 (+{total} 엽전)
                 </button>
               </div>
             )}
@@ -102,7 +102,7 @@ export function BarnPanel() {
         {tab === 'dex' && (
           <>
             <p className="farm-note">
-              처음 거두면 도감에 올라가고 🌰{DEX_NEW_REWARD}, 처음으로 ★★★을 거두면 🌰{DEX_NEW_REWARD}를 더 받아요. (★★★ {dexGold}/
+              처음 거두면 도감에 올라가고 💰{DEX_NEW_REWARD}, 처음으로 ★★★을 거두면 💰{DEX_NEW_REWARD}를 더 받아요. (★★★ {dexGold}/
               {ALL_PRODUCTS.length})
             </p>
             <div className="dex-grid">

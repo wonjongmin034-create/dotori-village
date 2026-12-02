@@ -110,12 +110,12 @@ export function WardrobePanel() {
             <div className="wd-trial-msg">
               <small>지금 입어 보는 중이에요 👀</small>
               <b>
-                &lsquo;{trialItem.label}&rsquo; 구매하시겠습니까? <em>🌰 {trialItem.cost}</em>
+                &lsquo;{trialItem.label}&rsquo; 구매하시겠습니까? <em>💰 {trialItem.cost}</em>
               </b>
               {!houseOk ? (
                 <small className="wd-trial-poor">🔒 집이 {needLv}단계가 되면 살 수 있어요 (지금 {houseLv}단계). 입어 보기만 할 수 있어요</small>
               ) : (
-                !canBuy && <small className="wd-trial-poor">도토리가 {trialItem.cost - coins}개 모자라요</small>
+                !canBuy && <small className="wd-trial-poor">엽전이 {trialItem.cost - coins}개 모자라요</small>
               )}
             </div>
             <div className="wd-trial-btns">
@@ -185,7 +185,7 @@ export function WardrobePanel() {
                   </span>
                 )}
                 <span className="wd-tag">
-                  {equipped ? '착용중' : trying ? '입어보는 중' : has ? (it.cost === 0 ? '' : '보유') : lockedByHouse ? `🔒 집${houseNeeded(it)}단계` : `🌰${it.cost}`}
+                  {equipped ? '착용중' : trying ? '입어보는 중' : has ? (it.cost === 0 ? '' : '보유') : lockedByHouse ? `🔒 집${houseNeeded(it)}단계` : `💰${it.cost}`}
                 </span>
               </button>
             )
@@ -193,7 +193,7 @@ export function WardrobePanel() {
         </div>
 
         <p className="wd-hint">
-          기본 옷은 무료예요. 특별한 건 눌러서 먼저 입어 보고, 마음에 들면 도토리로 사요. 비싼 옷일수록 높은 단계의 집이 있어야 살 수 있어요 (🔒). 한 번 사면 계속 쓸 수 있어요. (전체 {WARDROBE.length}종)
+          기본 옷은 무료예요. 특별한 건 눌러서 먼저 입어 보고, 마음에 들면 엽전으로 사요. 비싼 옷일수록 높은 단계의 집이 있어야 살 수 있어요 (🔒). 한 번 사면 계속 쓸 수 있어요. (전체 {WARDROBE.length}종)
         </p>
       </div>
     </div>

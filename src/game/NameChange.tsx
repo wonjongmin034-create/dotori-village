@@ -4,7 +4,7 @@ import { useVillage } from './store'
 import { nextNameChangeAt, renameSelf, type SelfRenameResult } from './cloud'
 
 // 학생이 스스로 닉네임을 바꾸는 창. 한 달에 한 번, 12자 이내, 같은 반에 같은 이름이 있으면 안 된다.
-// 마을·오목 기록·탑 순위·학습지 제출·도토리 지급 기록이 모두 새 이름으로 같이 바뀐다.
+// 마을·오목 기록·탑 순위·학습지 제출·엽전 지급 기록이 모두 새 이름으로 같이 바뀐다.
 
 const useNameUi = create<{ open: boolean }>(() => ({ open: false }))
 
@@ -90,7 +90,7 @@ export function NameChangePanel() {
           style={{ width: '100%', padding: '11px 12px', borderRadius: 12, border: '2px solid #d9d4be', fontSize: 16, fontFamily: 'inherit', boxSizing: 'border-box' }}
         />
         <p className="farm-note" style={{ margin: '8px 0' }}>
-          한 달에 한 번만 바꿀 수 있어요. 신중하게 정하고, 친구들이 알아볼 수 있는 이름이 좋아요. 도토리·마을·기록은 그대로예요.
+          한 달에 한 번만 바꿀 수 있어요. 신중하게 정하고, 친구들이 알아볼 수 있는 이름이 좋아요. 엽전·마을·기록은 그대로예요.
           <br />
           ⚠️ 바꾸고 나면 다음에 로그인할 때 <b>새 이름</b>으로 들어와야 해요.
         </p>

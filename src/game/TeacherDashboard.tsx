@@ -67,7 +67,7 @@ function DailyLearnCard({
     <section className="dash-card">
       <h3>📚 오늘의 학습</h3>
       <p className="dash-note">
-        하루 20문제(국어·수학·사회·과학·영어). 같은 반은 같은 문제를 풀어요. 처음에 틀리면 힌트를 보고 한 번 더 풀 수 있고(맞히면 ½점), 20점 중 10점 미만이면 도토리가 없어요. 학생별로 처음에 틀린 문제를 볼 수 있어요.
+        하루 20문제(국어·수학·사회·과학·영어). 같은 반은 같은 문제를 풀어요. 처음에 틀리면 힌트를 보고 한 번 더 풀 수 있고(맞히면 ½점), 20점 중 10점 미만이면 엽전이 없어요. 학생별로 처음에 틀린 문제를 볼 수 있어요.
       </p>
 
       {hardest.length > 0 && (
@@ -412,7 +412,7 @@ export function TeacherDashboard({ classCode, onExit }: { classCode: string; onE
     const targets = picked.size === data.students.length || picked.size === 0 ? [] : [...picked]
     await teacherGrant(classCode, targets, amt, reason.trim())
     flash(
-      `${targets.length === 0 ? '반 전체' : `${targets.length}명`}에게 ${amt > 0 ? '+' : ''}${amt} 도토리`,
+      `${targets.length === 0 ? '반 전체' : `${targets.length}명`}에게 ${amt > 0 ? '+' : ''}${amt} 엽전`,
     )
     setReason('')
   }
@@ -481,9 +481,9 @@ export function TeacherDashboard({ classCode, onExit }: { classCode: string; onE
 
       <TeacherPin classCode={classCode} isDefault={data.teacherPin === '1234'} flash={flash} onChanged={load} />
 
-      {/* 도토리 주기 */}
+      {/* 엽전 주기 */}
       <section className="dash-card">
-        <h3>🌰 도토리 주기</h3>
+        <h3>💰 엽전 주기</h3>
         <p className="dash-note">
           1인 1역 · 발표 · 친구 돕기 · 청소 같은 걸 잘했을 때 주세요. 아무도 안 고르면 반 전체에게
           갑니다.
@@ -528,7 +528,7 @@ export function TeacherDashboard({ classCode, onExit }: { classCode: string; onE
               <label key={s.name} className={`stu ${picked.has(s.name) ? 'on' : ''}`}>
                 <input type="checkbox" checked={picked.has(s.name)} onChange={() => toggle(s.name)} />
                 <span className="stu-name">{s.name}</span>
-                <span className="stu-stat">🌰 {s.coins}</span>
+                <span className="stu-stat">💰 {s.coins}</span>
                 <span className="stu-stat">집 Lv{s.houseLevel}</span>
                 <span className="stu-stat">
                   {s.daily && s.daily.idx > 0
@@ -586,7 +586,7 @@ export function TeacherDashboard({ classCode, onExit }: { classCode: string; onE
                     e.preventDefault()
                     if (
                       !window.confirm(
-                        `"${s.name}" 계정을 삭제할까요?\n마을·도토리(${s.coins}개)·오목 기록·학습지 제출이 모두 지워지고 되돌릴 수 없어요.`,
+                        `"${s.name}" 계정을 삭제할까요?\n마을·엽전(${s.coins}개)·오목 기록·학습지 제출이 모두 지워지고 되돌릴 수 없어요.`,
                       )
                     )
                       return
@@ -699,7 +699,7 @@ export function TeacherDashboard({ classCode, onExit }: { classCode: string; onE
 
       {/* 강화 게임 */}
       <section className="dash-card">
-        <h3>🎰 도토리 강화 게임</h3>
+        <h3>🎰 여의주 강화 게임</h3>
         <p className="dash-note">
           코인 도박 요소가 있어요. 필요하면 이 반에서 꺼두세요.
         </p>
