@@ -14,7 +14,9 @@ function signature(m: THREE.Material): string | null {
   if ((m as THREE.MeshBasicMaterial).map) return null // 글자·그림이 붙은 재질은 서로 다르니 합치지 않는다
   if (m.type === 'MeshToonMaterial') {
     const t = m as THREE.MeshToonMaterial
-    return `T|${t.color.getHex()}|${t.emissive.getHex()}|${t.emissiveIntensity}|${t.side}|${t.gradientMap?.uuid ?? ''}`
+    // 무늬 셰이더(hanokKit)가 붙은 재질은 무늬 종류까지 같아야 합친다
+    const ck = t.onBeforeCompile.toString().length > 40 ? t.customProgramCacheKey() : ''
+    return `T|${t.color.getHex()}|${t.emissive.getHex()}|${t.emissiveIntensity}|${t.side}|${t.gradientMap?.uuid ?? ''}|${ck}`
   }
   if (m.type === 'MeshBasicMaterial') {
     const b = m as THREE.MeshBasicMaterial

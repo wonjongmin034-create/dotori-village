@@ -3,6 +3,7 @@ import { toonGradient } from './toon'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useVillage } from './store'
+import { G, hk, merge, useGeo } from './hanokKit'
 
 /* ---------- 레벨별 여의주 겉모습 (낮을 땐 흰 구슬 → 푸른 → 금빛) ---------- */
 function acornStyle(lv: number) {
@@ -192,31 +193,30 @@ function Burst({
 }
 
 export function ArcadeModel({ level }: { level: number }) {
+  const lotus = useGeo(
+    () =>
+      merge(
+        Array.from({ length: 10 }, (_, i) => {
+          const a = (i / 10) * Math.PI * 2
+          return G.ball(0.2, { p: [Math.cos(a) * 0.38, 0.82, Math.sin(a) * 0.38], s: [0.3, 0.9, 0.55], r: [0, -a, -0.45] }, 8)
+        }),
+      ),
+    [],
+  )
   const shakeRef = useRef(0)
   const popRef = useRef(0)
   return (
     <group>
-      {/* 그루터기 받침 */}
-      <mesh position={[0, 0.35, 0]}>
-        <cylinderGeometry args={[0.6, 0.7, 0.7, 12]} />
-        <meshToonMaterial gradientMap={toonGradient} color="#6f4a2c" />
+      {/* 연꽃 돌 받침 — 여의주를 모시는 제단 */}
+      <mesh position={[0, 0.15, 0]} material={hk('stone', '#b9b3a6')}>
+        <cylinderGeometry args={[0.72, 0.8, 0.3, 8]} />
       </mesh>
-      <mesh position={[0, 0.71, 0]}>
-        <cylinderGeometry args={[0.62, 0.62, 0.06, 12]} />
-        <meshToonMaterial gradientMap={toonGradient} color="#8a5f39" />
+      <mesh position={[0, 0.5, 0]} material={hk('plaster', '#cfc9bd')}>
+        <cylinderGeometry args={[0.32, 0.42, 0.4, 8]} />
       </mesh>
-      {/* 모루 */}
-      <mesh position={[0, 0.92, 0]}>
-        <boxGeometry args={[0.9, 0.22, 0.5]} />
-        <meshToonMaterial gradientMap={toonGradient} color="#3a3d42" />
-      </mesh>
-      <mesh position={[0, 0.78, 0]}>
-        <boxGeometry args={[0.4, 0.16, 0.34]} />
-        <meshToonMaterial gradientMap={toonGradient} color="#2c2f33" />
-      </mesh>
-      <mesh position={[0.5, 0.95, 0]} rotation={[0, 0, 0.15]}>
-        <coneGeometry args={[0.14, 0.36, 4]} />
-        <meshToonMaterial gradientMap={toonGradient} color="#3a3d42" />
+      <mesh geometry={lotus} material={hk('plaster', '#e8b9c4')} />
+      <mesh position={[0, 0.78, 0]} material={hk('plaster', '#d9cfc2')}>
+        <cylinderGeometry args={[0.36, 0.3, 0.12, 12]} />
       </mesh>
 
       <Acorn level={level} shakeRef={shakeRef} popRef={popRef} />

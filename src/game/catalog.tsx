@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { toonGradient } from './toon'
 import { Plot, Coop } from './FarmStructures'
-import { Chorong, Jangseung, Jeongja, SinryeongTree, Sonamu, Sotdae, Stonewall } from './sinryeongModels'
+import { Chorong, Jangdok, Jangseung, Jeongja, SinryeongTree, Sonamu, Sotdae, Stonewall } from './sinryeongModels'
 
 // M2 카탈로그 — 기본 도형 로우폴리. 나중에 Kenney / Quaternius glTF 로 교체.
 // cost: 0 = 무료, 그 외 = 엽전 필요. category: 꾸미기 / 농사 / 가축.
@@ -28,32 +28,6 @@ export type CatalogEntry = {
 }
 
 /* ---------- 무료 기본 꾸미기 ---------- */
-
-// 장독대 (항아리 셋)
-function Jangdok(): ReactElement {
-  return (
-    <group>
-      {(
-        [
-          [0, 0, 0.26],
-          [0.32, 0.3, 0.2],
-          [-0.3, 0.32, 0.18],
-        ] as const
-      ).map(([x, z, r], i) => (
-        <group key={i}>
-          <mesh position={[x, r * 1.05, z]} scale={[1, 1.15, 1]}>
-            <sphereGeometry args={[r, 12, 9]} />
-            <meshToonMaterial gradientMap={toonGradient} color="#6a3f2a" />
-          </mesh>
-          <mesh position={[x, r * 2.15, z]}>
-            <cylinderGeometry args={[r * 0.65, r * 0.65, 0.06, 10]} />
-            <meshToonMaterial gradientMap={toonGradient} color="#4a2c1c" />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  )
-}
 
 function Tree(): ReactElement {
   return (
