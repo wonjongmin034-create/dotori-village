@@ -607,10 +607,11 @@ class Sim {
     return qid
   }
 
-  answer(n: string, qid: number, p: number) {
+  answer(n: string, qid: number, p: number, late = false) {
     const pd = this.pend.get(qid)
     if (!pd || pd.n !== n) return
     this.pend.delete(qid)
+    if (p === -2) late = true
     const ok = p === pd.q.a
     const fast = Date.now() - pd.at <= 5000
     const a = pd.q.o[pd.q.a as number]
@@ -638,13 +639,13 @@ class Sim {
       note = ok ? '정답! 친구들을 기다려요' : '틀렸어요…'
       if (this.members.every((m) => this.emq!.done.has(m) || !present().has(m))) this.finishEmergency()
     }
-    send({ k: 'qr', to: n, qid, ok, a, note })
+    send({ k: 'qr', to: n, qid, ok, a, note: late ? `⏰ 시간이 지났어요 · ${note}` : note })
   }
 
   // 시간이 지난 문제는 틀린 것으로
   expire() {
     const now = Date.now()
-    for (const [qid, pd] of this.pend) if (now - pd.at > (pd.q.ms ?? 7000) + 1500) this.answer(pd.n, qid, -1)
+    for (const [qid, pd] of this.pend) if (now - pd.at > (pd.q.ms ?? 7000) + 1500) this.answer(pd.n, qid, -1, true)
   }
 
   startEmergency() {
@@ -658,7 +659,12 @@ class Sim {
     if (!this.emq) return
     const e = this.emq
     this.emq = null
-    for (const id of e.ids) this.pend.delete(id)
+    // 아직 못 푼 사람에게도 결과를 보낸다 (안 보내면 그 학생 화면에 문제가 계속 남는다)
+    for (const id of e.ids) {
+      const pd = this.pend.get(id)
+      if (pd) send({ k: 'qr', to: pd.n, qid: id, ok: false, a: pd.q.o[pd.q.a as number], note: '⏰ 시간이 지났어요' })
+      this.pend.delete(id)
+    }
     const here = present()
     const need = this.members.filter((m) => here.has(m))
     if (!e.bad && need.every((m) => e.ok.has(m))) {
@@ -854,14 +860,31 @@ export function claimBox() {
 }
 export function answerDef(p: number) {
   const q = useDef.getState().myQ
-  if (!q || q.picked >= 0) return
+  if (!q || q.picked !== -1) return
   useDef.setState({ myQ: { ...q, picked: p } })
   act({ k: 'ans', n: me, qid: q.qid, p })
+}
+// 문제 시간 지킴이 (문제 창이 떠 있는 동안 자주 부른다)
+//  · 시간이 끝났는데 안 골랐으면 → 틀린 것으로 방장에게 알린다 (picked = -2: 시간 끝)
+//  · 그래도 결과가 오지 않으면(메시지가 사라졌거나 방장이 바뀜) → 몇 초 뒤 창을 스스로 닫는다
+export function checkDefQuizTimeout() {
+  const st = useDef.getState()
+  const q = st.myQ
+  if (!q || st.qres) return
+  const ms = q.q.ms ?? 7000
+  const el = performance.now() - q.at
+  if (q.picked === -1 && el > ms) {
+    useDef.setState({ myQ: { ...q, picked: -2 } })
+    act({ k: 'ans', n: me, qid: q.qid, p: -2 }) // -2 = 시간이 끝나서 못 고름
+  } else if (el > ms + 4500) {
+    useDef.setState({ myQ: null, qres: null })
+    flash('⏰ 시간이 지나서 문제가 사라졌어요')
+  }
 }
 // 문제 창을 닫으면 틀린 것으로 (돈을 잃는다)
 export function giveUpDef() {
   const q = useDef.getState().myQ
-  if (!q || q.picked >= 0) return
+  if (!q || q.picked !== -1) return
   answerDef(-1)
 }
 

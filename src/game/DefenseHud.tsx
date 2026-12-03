@@ -27,6 +27,7 @@ import {
 import {
   active,
   answerDef,
+  checkDefQuizTimeout,
   canSpeak,
   chooseDefStage,
   giveUpDef,
@@ -523,6 +524,12 @@ function QuizBox() {
   const res = useDef((s) => s.qres)
   const now = useNow(100)
   void now
+  const open = !!q
+  useEffect(() => {
+    if (!open) return
+    const id = setInterval(checkDefQuizTimeout, 250)
+    return () => clearInterval(id)
+  }, [open])
   if (!q) return null
   const ms = q.q.ms ?? 7000
   const left = res ? 0 : Math.max(0, ms - (performance.now() - q.at))
@@ -551,7 +558,7 @@ function QuizBox() {
             let cls = q.picked === i ? 'picked' : ''
             if (res) cls = o === res.a ? 'right' : q.picked === i ? 'wrong' : 'dim'
             return (
-              <button key={i} type="button" className={cls} disabled={q.picked >= 0 || !!res} onClick={() => answerDef(i)}>
+              <button key={i} type="button" className={cls} disabled={q.picked !== -1 || !!res} onClick={() => answerDef(i)}>
                 {o}
               </button>
             )
@@ -559,9 +566,11 @@ function QuizBox() {
         </div>
         {res ? (
           <p className={`def-res ${res.ok ? 'ok' : 'bad'}`}>{res.ok ? '✅ ' : '❌ '}{res.note}</p>
+        ) : q.picked === -2 ? (
+          <p className="def-res bad">⏰ 시간이 지났어요…</p>
         ) : (
           q.why !== 'emq' && (
-            <button type="button" className="def-giveup" disabled={q.picked >= 0} onClick={giveUpDef}>
+            <button type="button" className="def-giveup" disabled={q.picked !== -1} onClick={giveUpDef}>
               {q.why === 'build' ? '포기하기 (돈을 잃어요)' : '포기하기'}
             </button>
           )
