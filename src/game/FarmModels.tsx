@@ -431,161 +431,201 @@ function Hen() {
   )
 }
 
-function Sheep() {
+// 흑염소 — 까만 털, 뒤로 휜 뿔, 턱수염, 노란 눈
+function Goat() {
   const bob = useRef<THREE.Group>(null)
   const head = useRef<THREE.Group>(null)
+  const tail = useRef<THREE.Group>(null)
   useFrame((st) => {
     const t = st.clock.elapsedTime
-    if (bob.current) bob.current.position.y = Math.sin(t * 1.8) * 0.01
-    if (head.current) head.current.rotation.x = Math.max(0, Math.sin(t * 0.7)) ** 3 * 0.45
+    if (bob.current) bob.current.position.y = Math.sin(t * 1.9) * 0.01
+    if (head.current) head.current.rotation.x = Math.max(0, Math.sin(t * 0.75)) ** 3 * 0.5
+    if (tail.current) tail.current.rotation.x = -0.5 + Math.max(0, Math.sin(t * 4.2)) ** 6 * 0.5
   })
-  const WOOL = '#f8f4e9'
-  const lumps: [number, number, number, number][] = [
-    [0.2, 0.7, 0.12, 0.2],
-    [-0.2, 0.7, 0.1, 0.2],
-    [0, 0.76, -0.12, 0.21],
-    [0.27, 0.46, -0.22, 0.2],
-    [-0.27, 0.46, -0.22, 0.2],
-    [0.3, 0.42, 0.2, 0.19],
-    [-0.3, 0.42, 0.2, 0.19],
-    [0, 0.4, -0.38, 0.2],
-    [0, 0.52, 0.34, 0.18],
-  ]
-  const dark = '#4a4440'
+  const B = '#3d3634'
+  const B2 = '#544a46'
+  const HORN = '#b9a888'
   return (
     <group>
       <group ref={bob}>
-        <mesh position={[0, 0.5, 0]} scale={[1, 0.9, 1.22]}>
-          <sphereGeometry args={[0.34, 14, 12]} />
-          <M c={WOOL} />
+        <mesh position={[0, 0.5, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <capsuleGeometry args={[0.2, 0.36, 6, 12]} />
+          <M c={B} />
         </mesh>
-        {lumps.map(([x, y, z, r], i) => (
-          <mesh key={i} position={[x, y, z]}>
-            <sphereGeometry args={[r, 10, 9]} />
-            <M c={WOOL} />
+        {/* 등의 거친 털 */}
+        <mesh position={[0, 0.66, -0.02]} scale={[0.75, 0.4, 1.5]}>
+          <sphereGeometry args={[0.17, 9, 7]} />
+          <M c={B2} />
+        </mesh>
+        {/* 목 */}
+        <mesh position={[0, 0.62, 0.28]} rotation={[-0.7, 0, 0]}>
+          <cylinderGeometry args={[0.09, 0.12, 0.26, 8]} />
+          <M c={B} />
+        </mesh>
+        <group ref={head} position={[0, 0.74, 0.38]}>
+          <mesh scale={[0.85, 0.95, 1.25]}>
+            <sphereGeometry args={[0.13, 12, 10]} />
+            <M c={B} />
           </mesh>
-        ))}
-        <group ref={head} position={[0, 0.56, 0.44]}>
-          <mesh scale={[0.92, 1, 1.12]}>
-            <sphereGeometry args={[0.165, 14, 12]} />
-            <M c={dark} />
-          </mesh>
-          <mesh position={[0, 0.14, -0.02]}>
-            <sphereGeometry args={[0.1, 9, 8]} />
-            <M c={WOOL} />
+          {/* 주둥이 */}
+          <mesh position={[0, -0.05, 0.13]} scale={[0.8, 0.75, 1]}>
+            <sphereGeometry args={[0.08, 9, 8]} />
+            <M c={B2} />
           </mesh>
           {[-1, 1].map((k) => (
-            <mesh key={k} position={[k * 0.19, 0.03, -0.02]} rotation={[0, 0, k * 0.55]} scale={[1.5, 0.38, 0.8]}>
-              <sphereGeometry args={[0.07, 8, 7]} />
-              <M c={dark} />
+            <mesh key={k} position={[k * 0.025, -0.04, 0.205]}>
+              <sphereGeometry args={[0.011, 5, 5]} />
+              <M c="#1b1716" />
             </mesh>
           ))}
-          <Eyes x={0.075} y={0.04} z={0.135} r={0.022} />
-          <mesh position={[0, -0.04, 0.17]} scale={[1.1, 0.8, 0.8]}>
-            <sphereGeometry args={[0.04, 7, 6]} />
-            <M c="#e9a5a0" />
+          {/* 턱수염 */}
+          <mesh position={[0, -0.16, 0.1]} rotation={[0.25, 0, Math.PI]}>
+            <coneGeometry args={[0.035, 0.13, 6]} />
+            <M c={B2} />
+          </mesh>
+          {/* 노란 눈 (까만 얼굴에서 보이게) */}
+          {[-1, 1].map((k) => (
+            <mesh key={k} position={[k * 0.075, 0.035, 0.085]}>
+              <sphereGeometry args={[0.026, 8, 7]} />
+              <M c="#e2b84a" />
+            </mesh>
+          ))}
+          <Eyes x={0.079} y={0.035} z={0.1} r={0.014} />
+          {/* 처진 귀 */}
+          {[-1, 1].map((k) => (
+            <mesh key={k} position={[k * 0.13, 0.0, -0.02]} rotation={[0, 0, k * 1.0]} scale={[1.6, 0.4, 0.75]}>
+              <sphereGeometry args={[0.06, 8, 7]} />
+              <M c={B2} />
+            </mesh>
+          ))}
+          {/* 뒤로 휜 뿔 */}
+          {[-1, 1].map((k) => (
+            <mesh key={k} position={[k * 0.05, 0.1, -0.06]} rotation={[0, Math.PI / 2 + k * 0.25, 0]}>
+              <torusGeometry args={[0.1, 0.02, 5, 10, Math.PI * 0.75]} />
+              <M c={HORN} />
+            </mesh>
+          ))}
+        </group>
+        <group ref={tail} position={[0, 0.62, -0.38]}>
+          <mesh position={[0, 0.05, 0]}>
+            <coneGeometry args={[0.035, 0.12, 6]} />
+            <M c={B2} />
           </mesh>
         </group>
-        <mesh position={[0, 0.5, -0.45]}>
-          <sphereGeometry args={[0.085, 8, 7]} />
-          <M c={WOOL} />
-        </mesh>
       </group>
       {[
-        [-0.17, 0.21],
-        [0.17, 0.21],
-        [-0.17, -0.22],
-        [0.17, -0.22],
+        [-0.12, 0.2],
+        [0.12, 0.2],
+        [-0.12, -0.2],
+        [0.12, -0.2],
       ].map(([x, z], i) => (
-        <mesh key={i} position={[x, 0.13, z]}>
-          <cylinderGeometry args={[0.04, 0.045, 0.27, 6]} />
-          <M c={dark} />
-        </mesh>
+        <group key={i} position={[x, 0, z]}>
+          <mesh position={[0, 0.17, 0]}>
+            <cylinderGeometry args={[0.032, 0.036, 0.32, 6]} />
+            <M c={B} />
+          </mesh>
+          <mesh position={[0, 0.02, 0]}>
+            <cylinderGeometry args={[0.038, 0.04, 0.04, 6]} />
+            <M c="#1b1716" />
+          </mesh>
+        </group>
       ))}
     </group>
   )
 }
 
-function Cow() {
+// 누렁소(한우) — 누런 털, 짧은 뿔, 코뚜레, 목에 워낭
+function Hanu() {
   const bob = useRef<THREE.Group>(null)
   const head = useRef<THREE.Group>(null)
   const tail = useRef<THREE.Group>(null)
   const ears = useRef<THREE.Group>(null)
+  const bell = useRef<THREE.Group>(null)
   useFrame((st) => {
     const t = st.clock.elapsedTime
     if (bob.current) bob.current.position.y = Math.sin(t * 1.6) * 0.012
     if (head.current) head.current.rotation.x = Math.max(0, Math.sin(t * 0.55)) ** 3 * 0.5
     if (tail.current) tail.current.rotation.z = Math.sin(t * 2.4) * 0.28
     if (ears.current) ears.current.rotation.z = Math.max(0, Math.sin(t * 3.1)) ** 12 * 0.35
+    if (bell.current) bell.current.rotation.x = Math.sin(t * 3.2) * 0.25
   })
-  const W = '#f8f5ee'
-  const K = '#2f2a28'
-  const patches: { p: [number, number, number]; s: [number, number, number] }[] = [
-    { p: [0.1, 0.9, 0.1], s: [1.1, 0.45, 1.2] },
-    { p: [-0.18, 0.84, -0.2], s: [1, 0.45, 1.1] },
-    { p: [0.27, 0.62, -0.1], s: [0.45, 1.05, 1.15] },
-    { p: [-0.27, 0.58, 0.15], s: [0.45, 1, 1] },
-  ]
+  const Y = '#b9773c'
+  const Y2 = '#a5672f'
+  const BELLY = '#d39a5c'
+  const NOSE = '#6b4a3a'
+  const HORN = '#efe2c4'
   return (
     <group>
       <group ref={bob}>
         <mesh position={[0, 0.66, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <capsuleGeometry args={[0.27, 0.44, 6, 14]} />
-          <M c={W} />
+          <M c={Y} />
         </mesh>
-        {patches.map((p, i) => (
-          <mesh key={i} position={p.p} scale={p.s}>
-            <sphereGeometry args={[0.12, 9, 8]} />
-            <M c={K} />
-          </mesh>
-        ))}
-        <mesh position={[0, 0.42, -0.2]} scale={[1, 0.7, 1.2]}>
-          <sphereGeometry args={[0.1, 9, 8]} />
-          <M c="#f4b7b0" />
+        {/* 배 쪽 밝은 털 · 등줄기 */}
+        <mesh position={[0, 0.5, 0]} scale={[0.9, 0.5, 1.5]}>
+          <sphereGeometry args={[0.24, 10, 8]} />
+          <M c={BELLY} />
+        </mesh>
+        <mesh position={[0, 0.9, 0]} scale={[0.45, 0.3, 1.9]}>
+          <sphereGeometry args={[0.2, 9, 7]} />
+          <M c={Y2} />
         </mesh>
         <group ref={head} position={[0, 0.76, 0.52]}>
           <mesh scale={[0.95, 0.92, 1.05]}>
             <sphereGeometry args={[0.2, 14, 12]} />
-            <M c={W} />
-          </mesh>
-          <mesh position={[0.1, 0.1, 0.07]} scale={[1, 1, 0.45]}>
-            <sphereGeometry args={[0.07, 8, 7]} />
-            <M c={K} />
+            <M c={Y} />
           </mesh>
           <mesh position={[0, -0.08, 0.15]} scale={[1.05, 0.78, 0.85]}>
             <sphereGeometry args={[0.125, 12, 10]} />
-            <M c="#f4b7b0" />
+            <M c={NOSE} />
           </mesh>
           {[-1, 1].map((k) => (
             <mesh key={k} position={[k * 0.04, -0.07, 0.255]}>
               <sphereGeometry args={[0.014, 5, 5]} />
-              <M c="#9a5a58" />
+              <M c="#2a1d17" />
             </mesh>
           ))}
+          {/* 코뚜레 */}
+          <mesh position={[0, -0.1, 0.25]} rotation={[0.3, 0, 0]}>
+            <torusGeometry args={[0.055, 0.011, 5, 14]} />
+            <M c="#8a5a34" />
+          </mesh>
           <Eyes x={0.095} y={0.05} z={0.15} r={0.024} />
           <group ref={ears}>
             {[-1, 1].map((k) => (
               <mesh key={k} position={[k * 0.22, 0.06, -0.03]} rotation={[0, 0, k * 0.5]} scale={[1.6, 0.42, 0.85]}>
                 <sphereGeometry args={[0.07, 8, 7]} />
-                <M c={k === 1 ? K : W} />
+                <M c={Y2} />
               </mesh>
             ))}
           </group>
+          {/* 짧게 위로 휜 뿔 */}
           {[-1, 1].map((k) => (
-            <mesh key={k} position={[k * 0.11, 0.2, -0.01]} rotation={[0, 0, -k * 0.35]}>
-              <coneGeometry args={[0.028, 0.1, 6]} />
-              <M c="#f1e2b8" />
+            <mesh key={k} position={[k * 0.13, 0.17, -0.02]} rotation={[0, 0, -k * 0.9]}>
+              <coneGeometry args={[0.03, 0.13, 6]} />
+              <M c={HORN} />
             </mesh>
           ))}
+        </group>
+        {/* 워낭 (목 방울) */}
+        <group ref={bell} position={[0, 0.56, 0.5]}>
+          <mesh rotation={[Math.PI / 2 - 0.2, 0, 0]}>
+            <torusGeometry args={[0.15, 0.014, 5, 16]} />
+            <M c="#7a5a3a" />
+          </mesh>
+          <mesh position={[0, -0.13, 0.06]}>
+            <cylinderGeometry args={[0.03, 0.05, 0.08, 8]} />
+            <M c="#c9a43c" />
+          </mesh>
         </group>
         <group ref={tail} position={[0, 0.78, -0.5]}>
           <mesh position={[0, -0.15, -0.03]} rotation={[0.2, 0, 0]}>
             <cylinderGeometry args={[0.014, 0.018, 0.34, 5]} />
-            <M c={W} />
+            <M c={Y} />
           </mesh>
           <mesh position={[0, -0.34, -0.06]}>
             <sphereGeometry args={[0.05, 7, 6]} />
-            <M c={K} />
+            <M c="#5a3a24" />
           </mesh>
         </group>
       </group>
@@ -598,11 +638,11 @@ function Cow() {
         <group key={i} position={[x, 0, z]}>
           <mesh position={[0, 0.2, 0]}>
             <cylinderGeometry args={[0.062, 0.068, 0.4, 7]} />
-            <M c={W} />
+            <M c={Y} />
           </mesh>
           <mesh position={[0, 0.025, 0]}>
             <cylinderGeometry args={[0.07, 0.072, 0.05, 7]} />
-            <M c="#4a3f3a" />
+            <M c="#3a2a22" />
           </mesh>
         </group>
       ))}
@@ -631,10 +671,14 @@ export function AnimalView({ animal }: { animal: AnimalState }) {
           <Hen />
         </group>
       )}
-      {animal.species === 'sheep' && <Sheep />}
+      {animal.species === 'sheep' && (
+        <group scale={1.15}>
+          <Goat />
+        </group>
+      )}
       {animal.species === 'cow' && (
         <group scale={0.88} position={[0, 0, -0.04]}>
-          <Cow />
+          <Hanu />
         </group>
       )}
     </group>

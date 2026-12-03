@@ -3,7 +3,7 @@ import {
   START_COINS,
   QUIZ_REWARD,
   CROP_MAP,
-  fertCost,
+  FARM_QUIZ_N,
   DEX_NEW_REWARD,
   productInfo,
   sellPrice,
@@ -111,6 +111,8 @@ export type PlacedItem = {
   job?: JobState | null // (집에만) 1차 전직 — 직업(= 쓸 수 있는 무기 종류)과 전직한 시각
   wref?: number // (집에만) 전직 도입 때 검 말고 다른 무기를 엽전으로 돌려받았다는 표시 (한 번만)
   nameAt?: number // (집에만) 학생이 스스로 닉네임을 마지막으로 바꾼 시각 (한 달에 한 번만)
+  farmDay?: string // (집에만) 마지막으로 농장 돌보기를 한 날 (하루 한 번)
+  farmOk?: boolean // (집에만) 그날 농장 돌보기 문제를 모두 맞혔는지
   petFed?: string // (집에만) 마지막으로 먹이를 준 날 — 펫을 버려도 남아서, 새로 키우며 하루에 두 번 주는 건 막는다
   daily?: DailyLearn // (집에만) 오늘의 학습 상태
   learnLog?: DailyResult[] // (집에만) 지난 날 학습 결과 (최근 것부터, 최대 20개)
@@ -414,7 +416,8 @@ function clampToLand(x: number, z: number, half: number): [number, number] {
   return [Math.max(-b, Math.min(b, x)), Math.max(-b, Math.min(b, z))]
 }
 
-export type QuizRequest = { onPass: () => void; onFail?: () => void; id?: string } // 틀리면 onFail(기회 박탈). id 가 같으면 닫았다 다시 열어도 같은 문제가 나온다
+// 틀리면 onFail(기회 박탈). id 가 같으면 닫았다 다시 열어도 같은 문제(와 푼 데까지)가 나온다. n = 문제 수 (모두 맞혀야 통과)
+export type QuizRequest = { onPass: () => void; onFail?: () => void; id?: string; n?: number }
 // 친구 마을을 놀러 간 상태 (읽기 전용 — 내 마을 데이터는 그대로)
 export type Visiting = { name: string; items: PlacedItem[]; avatar: Avatar }
 // 지금 화면에 보이는 마을의 물건들 (놀러 가 있으면 친구 것)
@@ -540,17 +543,16 @@ interface VillageState {
   retryDaily: (pick: number) => void
   claimDaily: () => void
 
-  askQuiz: (onPass: () => void, onFail?: () => void, id?: string) => void
+  askQuiz: (onPass: () => void, onFail?: () => void, id?: string, n?: number) => void
   passQuiz: () => void
   failQuiz: () => void
   cancelQuiz: () => void
 
-  plantCrop: (key: string, seedId: string, fert: boolean) => void
-  waterCrop: (key: string) => void
+  plantCrop: (key: string, seedId: string) => void
+  careFarm: () => void // 하루 한 번 농장 돌보기 (문제를 모두 맞히면 모든 밭·우리가 하루 자란다)
   harvestCrop: (key: string) => void
 
   buyAnimal: (key: string, speciesId: string) => void
-  feedAnimal: (key: string) => void
   collectProduce: (key: string) => void
   openBarn: () => void
   closeBarn: () => void
@@ -1250,34 +1252,29 @@ export const useVillage = create<VillageState>((set, get) => {
       )
     },
 
-    askQuiz: (onPass, onFail, id) => set({ quiz: { onPass, onFail, id } }),
+    askQuiz: (onPass, onFail, id, n) => set({ quiz: { onPass, onFail, id, n } }),
     // 문제를 틀렸다 → 이번 돌봄 기회가 사라진다
-    failQuiz: () => {
-      const q = get().quiz
-      if (!q) return
-      set({ quiz: null })
-      q.onFail?.()
-    },
+    // 틀린 순간에 바로 기록한다 (창은 해설을 보여 주려고 열어 둔다 → 닫을 때 cancelQuiz)
+    failQuiz: () => get().quiz?.onFail?.(),
     passQuiz: () => {
       const q = get().quiz
       if (!q) return
-      set({ quiz: null, coins: get().coins + QUIZ_REWARD })
+      set({ quiz: null, coins: get().coins + QUIZ_REWARD * (q.n ?? 1) })
       save(get().coins, get().items, get().homework)
       q.onPass()
     },
     cancelQuiz: () => set({ quiz: null }),
 
-    /* ---------- 농장: 하루 한 번 돌봄 ---------- */
+    /* ---------- 농장: 하루 한 번 농장 돌보기 ---------- */
 
-    plantCrop: (key, seedId, fert) => {
+    plantCrop: (key, seedId) => {
       const def = CROP_MAP[seedId]
       if (!def) return
       const { items, coins } = get()
       const it = items.find((i) => i.key === key)
       if (!it || it.crop) return
-      const cost = def.cost + (fert ? fertCost(def) : 0)
-      if (cost > coins) {
-        get().flash(`${cost}엽전이 필요해요`)
+      if (def.cost > coins) {
+        get().flash(`${def.cost}엽전이 필요해요`)
         return
       }
       const today = dateKey()
@@ -1288,50 +1285,80 @@ export const useVillage = create<VillageState>((set, get) => {
         plantDay: today,
         grow: 0,
         stars: 3,
-        fert,
+        fert: false,
         lastDay: '',
         tryDay: '',
       }
       commit(
         items.map((i) => (i.key === key ? { ...i, crop } : i)),
-        coins - cost,
+        coins - def.cost,
       )
-      get().flash(`${def.label} 씨앗을 심었어요${fert ? ' (비료 🧪)' : ''} — 날마다 물을 주세요`)
+      get().flash(`${def.label} 씨앗을 심었어요 — 날마다 농장 돌보기를 해요 🌾`)
     },
 
-    // 물주기: 하루 한 번, 문제를 맞히면 하루 자란다. 틀리면 오늘 기회가 사라지고 별이 하나 준다.
-    waterCrop: (key) => {
-      const it = get().items.find((i) => i.key === key)
-      if (!it?.crop) return
+    // 농장 돌보기: 하루 한 번. 문제 FARM_QUIZ_N(3)개를 모두 맞히면 모든 밭이 하루 자라고 모든 동물이 하루치 먹이를 먹는다.
+    // 하나라도 틀리면 그날은 아무것도 자라지 않는다. (돌보기를 '시도'한 것은 시들기를 막아 준다)
+    careFarm: () => {
+      const { items } = get()
       const today = dateKey()
-      const c = normCrop(it.crop, today)
-      if (cropRipe(c)) {
-        get().flash('다 자랐어요! 수확해요 🧺')
+      const house = items.find((i) => i.type === 'house')
+      if (house?.farmDay === today) {
+        get().flash(house.farmOk ? '오늘은 이미 농장을 돌봤어요. 내일 또 와요 🌙' : '오늘 농장 돌보기 기회를 썼어요. 내일 다시 도전해요 🌙')
         return
       }
-      if (c.tryDay === today) {
-        get().flash('오늘은 이미 돌봤어요. 내일 또 와요 🌙')
+      const growing = items.some(
+        (i) => (i.crop && !cropRipe(normCrop(i.crop, today))) || (i.animal && !animalReady(normAnimal(i.animal, today))),
+      )
+      if (!growing) {
+        const ripe = items.some((i) => i.crop || i.animal)
+        get().flash(ripe ? '다 자란 것부터 거둬요 🧺' : '자라는 것이 없어요. 밭에 씨앗을 심거나 우리에 동물을 데려와요 🌱')
         return
       }
       const update = (ok: boolean) => {
         const t = dateKey()
-        const cur = get().items.find((i) => i.key === key)?.crop
-        if (!cur) return
-        const w = applyWilt(normCrop(cur, t), t, get().classLunch)
-        const next = ok
-          ? { ...w.s, grow: w.s.grow + 1, lastDay: t, tryDay: t }
-          : { ...w.s, stars: Math.max(1, w.s.stars - 1), tryDay: t }
-        commit(get().items.map((i) => (i.key === key ? { ...i, crop: next } : i)))
-        const wilt = w.wilted ? ' (며칠 못 돌봐서 시들었어요 🥀 ★-1)' : ''
+        const lunch = get().classLunch
+        let plots = 0
+        let pens = 0
+        let done = 0
+        let wilted = 0
+        const next = get().items.map((i) => {
+          if (i.type === 'house') return { ...i, farmDay: t, farmOk: ok }
+          if (i.crop) {
+            const c = normCrop(i.crop, t)
+            if (cropRipe(c)) return i
+            const w = applyWilt(c, t, lunch)
+            if (w.wilted) wilted++
+            if (!ok) return { ...i, crop: { ...w.s, tryDay: t } }
+            const g = { ...w.s, grow: w.s.grow + 1, lastDay: t, tryDay: t }
+            plots++
+            if (cropRipe(g)) done++
+            return { ...i, crop: g }
+          }
+          if (i.animal) {
+            const a = normAnimal(i.animal, t)
+            if (animalReady(a)) return i
+            const w = applyWilt(a, t, lunch)
+            if (w.wilted) wilted++
+            if (!ok) return { ...i, animal: { ...w.s, tryDay: t } }
+            const g = { ...w.s, fed: w.s.fed + 1, lastDay: t, tryDay: t }
+            pens++
+            if (animalReady(g)) done++
+            return { ...i, animal: g }
+          }
+          return i
+        })
+        commit(next)
+        const wilt = wilted ? ` (며칠 못 돌봐서 ${wilted}곳이 시들었어요 🥀)` : ''
+        if (!ok) {
+          get().flash(`틀린 문제가 있어서 오늘은 농장이 자라지 않아요 😢 내일 다시 도전해요${wilt}`)
+          return
+        }
+        const what = [plots ? `밭 ${plots}곳` : '', pens ? `우리 ${pens}곳` : ''].filter(Boolean).join(' · ')
         get().flash(
-          ok
-            ? cropRipe(next)
-              ? `물을 줬어요 💧 다 자랐어요! 수확해요 🧺${wilt}`
-              : `물을 줬어요 💧 하루 자랐어요${wilt}`
-            : `틀렸어요… 오늘 물주기 기회가 사라지고 품질이 ★1 내려갔어요${wilt}`,
+          `🌾 농장 돌보기 성공! ${what}이 하루 자랐어요${done ? ` — ${done}곳은 다 자랐어요, 거둬요 🧺` : ''}${wilt}`,
         )
       }
-      get().askQuiz(() => update(true), () => update(false), `water:${key}:${today}`)
+      get().askQuiz(() => update(true), () => update(false), `farm:${today}`, FARM_QUIZ_N)
     },
 
     harvestCrop: (key) => {
@@ -1351,7 +1378,7 @@ export const useVillage = create<VillageState>((set, get) => {
         get().coins + got.bonus,
       )
       get().flash(
-        `${def.emoji} ${def.label} ${'★'.repeat(w.s.stars)} 수확! 창고에 넣었어요${w.wilted ? ' (조금 시들었어요 🥀)' : ''}${got.note}`,
+        `${def.emoji} ${def.label} 수확! 창고에 넣었어요${got.note}`,
       )
     },
 
@@ -1379,44 +1406,7 @@ export const useVillage = create<VillageState>((set, get) => {
         items.map((i) => (i.key === key ? { ...i, animal } : i)),
         coins - def.cost,
       )
-      get().flash(`${def.label}를 데려왔어요 — 날마다 먹이를 주세요`)
-    },
-
-    // 먹이주기: 하루 한 번. 먹이를 먹은 날이 모이면 생산물이 생긴다.
-    feedAnimal: (key) => {
-      const it = get().items.find((i) => i.key === key)
-      if (!it?.animal) return
-      const today = dateKey()
-      const a = normAnimal(it.animal, today)
-      const def = ANIMAL_MAP[a.species]
-      if (!def) return
-      if (animalReady(a)) {
-        get().flash(`${def.produceLabel}을(를) 먼저 거둬요 ${def.produceEmoji}`)
-        return
-      }
-      if (a.tryDay === today) {
-        get().flash('오늘은 이미 먹이를 줬어요. 내일 또 와요 🌙')
-        return
-      }
-      const update = (ok: boolean) => {
-        const t = dateKey()
-        const cur = get().items.find((i) => i.key === key)?.animal
-        if (!cur) return
-        const w = applyWilt(normAnimal(cur, t), t, get().classLunch)
-        const next = ok
-          ? { ...w.s, fed: w.s.fed + 1, lastDay: t, tryDay: t }
-          : { ...w.s, stars: Math.max(1, w.s.stars - 1), tryDay: t }
-        commit(get().items.map((i) => (i.key === key ? { ...i, animal: next } : i)))
-        const hungry = w.wilted ? ' (며칠 굶어서 기운이 없어요 😢 ★-1)' : ''
-        get().flash(
-          ok
-            ? animalReady(next)
-              ? `먹이를 줬어요 🌾 ${def.produceLabel}이(가) 생겼어요! ${def.produceEmoji}${hungry}`
-              : `먹이를 줬어요 🌾${hungry}`
-            : `틀렸어요… 오늘 먹이주기 기회가 사라지고 품질이 ★1 내려갔어요${hungry}`,
-        )
-      }
-      get().askQuiz(() => update(true), () => update(false), `feed:${key}:${today}`)
+      get().flash(`${def.label}를 데려왔어요 — 날마다 농장 돌보기를 해요 🌾`)
     },
 
     collectProduce: (key) => {
@@ -1437,7 +1427,7 @@ export const useVillage = create<VillageState>((set, get) => {
         get().coins + got.bonus,
       )
       get().flash(
-        `${def.produceEmoji} ${def.produceLabel} ${'★'.repeat(w.s.stars)} 거둠! 창고에 넣었어요${w.wilted ? ' (기운이 없었어요 😢)' : ''}${got.note}`,
+        `${def.produceEmoji} ${def.produceLabel} 거둠! 창고에 넣었어요${got.note}`,
       )
     },
 

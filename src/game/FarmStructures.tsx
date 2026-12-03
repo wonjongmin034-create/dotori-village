@@ -1,4 +1,5 @@
 import { toonGradient } from './toon'
+import { ChogaRoof, hk } from './hanokKit'
 
 function M({ c }: { c: string }) {
   return <meshToonMaterial gradientMap={toonGradient} color={c} />
@@ -64,7 +65,7 @@ export function Plot() {
   )
 }
 
-// 우리: 짚이 깔린 울타리 + 빨간 작은 헛간 + 먹이통
+// 우리: 짚이 깔린 울타리 + 초가지붕 외양간 + 구유
 export function Coop() {
   const WOOD = '#bd8a52'
   const RAIL = '#cf9d63'
@@ -136,59 +137,42 @@ export function Coop() {
         </group>
       ))}
 
-      {/* 헛간 (뒤쪽) */}
-      <group position={[0, 0, -0.62]}>
-        <mesh position={[0, 0.3, 0]}>
-          <boxGeometry args={[1.12, 0.6, 0.52]} />
-          <M c="#d96a52" />
+      {/* 외양간 (뒤쪽) — 나무 벽 + 초가지붕, 앞은 트여 있다 */}
+      <group position={[0, 0, -0.6]}>
+        <mesh position={[0, 0.29, -0.22]} material={hk('plank', '#9c6a3e')}>
+          <boxGeometry args={[1.1, 0.58, 0.05]} />
         </mesh>
-        {/* 흰 문틀 + 어두운 문 */}
-        <mesh position={[0, 0.25, 0.27]}>
-          <boxGeometry args={[0.4, 0.46, 0.02]} />
-          <M c="#fff5e6" />
-        </mesh>
-        <mesh position={[0, 0.23, 0.285]}>
-          <boxGeometry args={[0.3, 0.4, 0.02]} />
-          <M c="#6b3b2a" />
-        </mesh>
-        {/* 지붕 */}
         {[-1, 1].map((k) => (
-          <mesh key={k} position={[0, 0.74, k * 0.2]} rotation={[k * -0.6, 0, 0]}>
-            <boxGeometry args={[1.28, 0.06, 0.46]} />
-            <M c="#8f4a35" />
+          <mesh key={k} position={[k * 0.53, 0.29, 0]} material={hk('plank', '#a87446')}>
+            <boxGeometry args={[0.05, 0.58, 0.44]} />
           </mesh>
         ))}
-        <mesh position={[0, 0.9, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.04, 0.04, 1.3, 6]} />
-          <M c="#70382a" />
+        {/* 안쪽 그늘 */}
+        <mesh position={[0, 0.29, -0.19]}>
+          <boxGeometry args={[1.0, 0.54, 0.01]} />
+          <M c="#4a3424" />
         </mesh>
-        {/* 박공 삼각 */}
         {[-1, 1].map((k) => (
-          <mesh key={k} position={[k * 0.55, 0.7, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.24, 0.24, 0.05, 3]} />
-            <M c="#e57a60" />
+          <mesh key={k} position={[k * 0.53, 0.3, 0.22]} material={hk('wood', '#7f5330')}>
+            <cylinderGeometry args={[0.04, 0.045, 0.62, 7]} />
           </mesh>
         ))}
-        {/* 건초 창 */}
-        <mesh position={[0.36, 0.5, 0.27]}>
-          <boxGeometry args={[0.16, 0.12, 0.02]} />
-          <M c="#fff5e6" />
+        <mesh position={[0, 0.6, 0.22]} rotation={[0, 0, Math.PI / 2]} material={hk('wood', '#7f5330')}>
+          <cylinderGeometry args={[0.035, 0.035, 1.16, 7]} />
         </mesh>
-        <mesh position={[0.36, 0.5, 0.285]}>
-          <boxGeometry args={[0.11, 0.08, 0.02]} />
-          <M c="#f0d56a" />
-        </mesh>
+        <group position={[0, 0.6, 0]} scale={[0.6, 0.5, 0.6]}>
+          <ChogaRoof L={1.3} W={0.3} />
+        </group>
       </group>
 
-      {/* 먹이통 */}
-      <group position={[0.5, 0, 0.6]} rotation={[0, -0.3, 0]}>
-        <mesh position={[0, 0.1, 0]}>
-          <boxGeometry args={[0.5, 0.14, 0.2]} />
-          <M c="#a97644" />
+      {/* 구유 (통나무를 파낸 여물통) */}
+      <group position={[0.5, 0, 0.55]} rotation={[0, -0.3, 0]}>
+        <mesh position={[0, 0.1, 0]} rotation={[0, 0, Math.PI / 2]} material={hk('wood', '#8a5a34')}>
+          <cylinderGeometry args={[0.1, 0.1, 0.5, 10]} />
         </mesh>
         <mesh position={[0, 0.17, 0]}>
-          <boxGeometry args={[0.42, 0.03, 0.13]} />
-          <M c="#e8c657" />
+          <boxGeometry args={[0.42, 0.03, 0.12]} />
+          <M c="#d9bd62" />
         </mesh>
       </group>
 

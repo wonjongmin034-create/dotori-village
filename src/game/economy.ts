@@ -6,7 +6,7 @@ const HOUR = 60 * MIN
 const DAY = 24 * HOUR
 
 export const START_COINS = 30 // 처음 주는 엽전
-export const QUIZ_REWARD = 1 // 농장 돌봄(물주기·먹이주기·친구 돕기) 문제 하나 맞히면 주는 엽전
+export const QUIZ_REWARD = 1 // 농장 돌보기 문제 하나에 주는 엽전 (3개를 다 맞혀야 한꺼번에 받는다)
 
 /* ---------- 오늘의 학습 (하루 할당 문제) ---------- */
 export const DAILY_PER_SUBJECT = 4 // 과목(국어·수학·사회·과학·영어)당 문제 수 → 하루 20문제
@@ -31,13 +31,16 @@ export function dailyPay(points: number, total: number): { rate: number; coins: 
   const rate = total ? points / total : 0
   return DAILY_PAY.find((t) => rate >= t.rate - 1e-9) ?? null
 }
-/* ---------- 농장 (하루 한 번 돌봄) ---------- */
-// · 밭과 우리는 하루에 한 번씩 돌볼 수 있다 (서버 날짜 기준). 돌볼 때 문제를 푼다.
-//     맞히면: 작물은 하루 자라고 / 동물은 하루치 먹이를 먹는다.  틀리면: 그날 기회가 사라지고 품질(별)이 하나 준다.
+/* ---------- 농장 (하루 한 번 농장 돌보기) ---------- */
+// · 하루에 한 번 "농장 돌보기"를 한다 (서버 날짜 기준). 문제 3개를 모두 맞혀야 한다.
+//     다 맞히면: 모든 밭이 하루 자라고, 모든 우리의 동물이 하루치 먹이를 먹는다.
+//     하나라도 틀리면: 그날은 아무것도 자라지 않는다 (내일 다시 도전).
 // · 작물은 "돌본 날"만큼 자란다 (실제 날짜가 아니라). 동물은 먹이를 먹은 날만큼 생산물을 모은다.
-// · 학교 날(평일, 학급 휴일 제외)로 3일 동안 돌보지 않으면 시들어서(동물은 배가 고파서) 별이 하나 준다.
+// · 학교 날(평일, 학급 휴일 제외)로 3일 동안 돌보지 않으면 시들어서(동물은 배가 고파서) 하루치가 줄어든다.
 // · 거둔 것은 창고에 쌓이고, 시장에서 판다. 시장 값은 날마다 바뀐다.
-// · 품질 ★1~3 — 별이 많을수록 비싸게 팔린다.
+// · 품질(별)은 더 이상 깎이지 않는다 — 새로 거두는 것은 모두 ★3 값.
+//   (예전 규칙으로 별이 깎인 작물·창고의 ★1·★2 는 그 값 그대로 판다)
+export const FARM_QUIZ_N = 3 // 농장 돌보기 문제 수 (모두 맞혀야 한다)
 export const STAR_MULT = [0, 0.6, 1, 1.5] // ★1 · ★2 · ★3 값 배수
 export const WILT_SCHOOL_DAYS = 3
 export const DEX_NEW_REWARD = 3 // 도감에 처음 올린 것마다
@@ -64,7 +67,7 @@ export const CROPS: CropDef[] = [
 
 export const CROP_MAP: Record<string, CropDef> = Object.fromEntries(CROPS.map((c) => [c.id, c]))
 
-// 비료는 심을 때만 줄 수 있다 — 자라는 날이 하루 줄어든다 (최소 1일)
+// 비료 (예전 규칙) — 이제는 줄 수 없다. 예전에 비료를 주고 심은 작물만 하루 빨리 자란다.
 export const fertCost = (c: CropDef) => 3 + Math.floor(c.cost / 4)
 export const cropDays = (c: CropDef, fert: boolean) => Math.max(1, c.days - (fert ? 1 : 0))
 
@@ -81,11 +84,12 @@ export type AnimalDef = {
   accent: string
 }
 
+// id(sheep·cow)는 저장된 데이터와 맞추려고 그대로 두고, 이름·모습만 우리 가축(흑염소·누렁소)으로 바꿨다
 export const ANIMALS: AnimalDef[] = [
   { id: 'chick', label: '병아리', emoji: '🐤', cost: 0, need: 2, base: 2, produceLabel: '달걀', produceEmoji: '🥚', body: '#f2d24e', accent: '#e8912e' },
   { id: 'hen', label: '닭', emoji: '🐔', cost: 10, need: 2, base: 4, produceLabel: '달걀 꾸러미', produceEmoji: '🧺', body: '#f5f0e4', accent: '#d94f4f' },
-  { id: 'sheep', label: '양', emoji: '🐑', cost: 25, need: 3, base: 7, produceLabel: '양털', produceEmoji: '🧶', body: '#f3f1ea', accent: '#cdbfae' },
-  { id: 'cow', label: '젖소', emoji: '🐄', cost: 45, need: 4, base: 11, produceLabel: '우유', produceEmoji: '🥛', body: '#f5f2ec', accent: '#3f3a37' },
+  { id: 'sheep', label: '흑염소', emoji: '🐐', cost: 25, need: 3, base: 7, produceLabel: '염소젖', produceEmoji: '🍼', body: '#3a3433', accent: '#e8d9b0' },
+  { id: 'cow', label: '누렁소', emoji: '🐂', cost: 45, need: 4, base: 11, produceLabel: '우유', produceEmoji: '🥛', body: '#b9773c', accent: '#e9dcb8' },
 ]
 
 export const ANIMAL_MAP: Record<string, AnimalDef> = Object.fromEntries(ANIMALS.map((a) => [a.id, a]))

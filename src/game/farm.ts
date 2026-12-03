@@ -1,7 +1,7 @@
 import { ANIMAL_MAP, CROP_MAP, WILT_SCHOOL_DAYS, cropDays } from './economy'
 import { noSchoolReason, type ClassLunch } from './lunch'
 
-// 농장 규칙 (하루 한 번 돌봄 · 시들기 · 품질) — 화면과 저장소가 함께 쓰는 순수 함수들.
+// 농장 규칙 (하루 한 번 농장 돌보기 · 시들기) — 화면과 저장소가 함께 쓰는 순수 함수들.
 //  · 날짜는 모두 'YYYY-MM-DD' (서버 기준 한국 날짜 = dateKey()).
 //  · 예전 방식(물주기 횟수·시간)으로 저장된 작물·동물도 normCrop / normAnimal 로 새 규칙에 맞춰 읽는다.
 //    (친구 마을처럼 아직 바뀌지 않은 데이터를 보여 줄 때도 안전하게)
@@ -154,16 +154,20 @@ const maxDay = (...ds: (string | undefined)[]) => ds.reduce<string>((m, d) => (d
 export const lastActive = (s: { plantDay?: string; buyDay?: string; lastDay?: string; tryDay?: string; wiltAt?: string }) =>
   maxDay(s.plantDay, s.buyDay, s.lastDay, s.tryDay, s.wiltAt)
 
-// 오늘 시들었는지 (학교 날로 3일 넘게 돌보지 않았다) — 다음에 만질 때 별이 하나 준다
+// 오늘 시들었는지 (학교 날로 3일 넘게 돌보지 않았다) — 다음에 돌볼 때 하루치가 줄어든다.
+//  다 자란 작물 · 생산물이 생긴 동물은 시들지 않는다 (거두기만 하면 된다)
 export function wiltPending(s: Crop2 | Animal2, today: string, lunch?: ClassLunch): boolean {
+  if ('seed' in s ? cropRipe(s) : animalReady(s)) return false
   const from = lastActive(s)
   return !!from && schoolDaysBetween(from, today, lunch) >= WILT_SCHOOL_DAYS
 }
 
-// 시든 것을 반영한다 (별 -1, 최소 1). 바뀌지 않았으면 같은 객체를 돌려준다.
+// 시든 것을 반영한다 (자란 날 · 먹이 먹은 날 -1, 최소 0). 바뀌지 않았으면 같은 객체를 돌려준다.
 export function applyWilt<T extends Crop2 | Animal2>(s: T, today: string, lunch?: ClassLunch): { s: T; wilted: boolean } {
   if (!wiltPending(s, today, lunch)) return { s, wilted: false }
-  return { s: { ...s, stars: Math.max(1, s.stars - 1), wiltAt: today }, wilted: true }
+  if ('seed' in s) return { s: { ...s, grow: Math.max(0, s.grow - 1), wiltAt: today }, wilted: true }
+  const a = s as Animal2
+  return { s: { ...s, fed: Math.max(0, a.fed - 1), wiltAt: today }, wilted: true }
 }
 
 export const cropRipe = (c: Crop2) => {

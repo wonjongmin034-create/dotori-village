@@ -11,14 +11,14 @@ import { WardrobeModel } from './WardrobeModel'
 import { dateKey, type ClassLunch } from './lunch'
 import { animalReady, cropRipe, normAnimal, normCrop, wiltPending } from './farm'
 
-// 머리 위 표시: 노랑 = 거둘 수 있다 · 파랑 = 오늘 돌볼 수 있다 · 갈색 = 시들었다(돌봐 주세요)
-function beaconColor(it: PlacedItem, today: string, lunch: ClassLunch, friend: boolean): string | null {
+// 머리 위 표시: 노랑 = 거둘 수 있다 · 파랑 = 오늘 농장 돌보기를 아직 안 했다 · 갈색 = 시들었다(돌봐 주세요)
+function beaconColor(it: PlacedItem, today: string, lunch: ClassLunch, friend: boolean, cared: boolean): string | null {
   if (friend) return null // 친구 마을에서는 표시하지 않는다
   const st = it.type === 'plot' && it.crop ? normCrop(it.crop, today) : it.type === 'coop' && it.animal ? normAnimal(it.animal, today) : null
   if (!st) return null
   if ('seed' in st ? cropRipe(st) : animalReady(st)) return '#ffce3a'
   if (wiltPending(st, today, lunch)) return '#b07a3e'
-  if (st.tryDay !== today) return '#54b6e8'
+  if (!cared) return '#54b6e8'
   return null
 }
 
@@ -31,6 +31,7 @@ export function PlacedObjects({ itemsRef }: { itemsRef: RefObject<Group | null> 
   const today = dateKey()
   const lunch = useVillage((s) => s.classLunch)
   const friend = useVillage((s) => !!s.visiting)
+  const cared = useVillage((s) => s.items.find((i) => i.type === 'house')?.farmDay === today)
 
   return (
     <group ref={itemsRef}>
@@ -39,7 +40,7 @@ export function PlacedObjects({ itemsRef }: { itemsRef: RefObject<Group | null> 
         const special = it.type === 'house' || it.type === 'board' || it.type === 'arcade' || it.type === 'wardrobe'
         if (!entry && !special) return null
         const highlight = editing ? selected === it.key : activeFarm === it.key
-        const bc = beaconColor(it, today, lunch, friend)
+        const bc = beaconColor(it, today, lunch, friend, cared)
         return (
           <group
             key={it.key}

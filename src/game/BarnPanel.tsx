@@ -26,7 +26,6 @@ export function BarnPanel() {
     if (info) barn[pid].forEach((n, i) => (total += n * sellPrice(info.base, i + 1, marketMult(today, pid))))
   }
   const dexCount = ALL_PRODUCTS.filter((p) => dex[p]).length
-  const dexGold = ALL_PRODUCTS.filter((p) => dex[p] === 3).length
 
   return (
     <div className="farm-overlay" onPointerDown={(e) => e.target === e.currentTarget && close()}>
@@ -46,7 +45,7 @@ export function BarnPanel() {
 
         {tab === 'barn' && (
           <>
-            <p className="farm-note">시장 값은 날마다 바뀌어요. 📈 값이 오른 날 팔면 더 많이 받아요! 별이 많을수록 비싸요.</p>
+            <p className="farm-note">시장 값은 날마다 바뀌어요. 📈 값이 오른 날 팔면 더 많이 받아요!</p>
             {rows.length === 0 && <div className="barn-empty">창고가 비어 있어요. 밭과 우리에서 거두면 여기에 쌓여요.</div>}
             <div className="barn-list">
               {rows.map((pid) => {
@@ -69,7 +68,7 @@ export function BarnPanel() {
                         const price = sellPrice(info.base, star, m)
                         return (
                           <div key={star} className="barn-star">
-                            <span className="farm-stars">{starText(star)}</span>
+                            {star < 3 ? <span className="farm-stars">{starText(star)}</span> : <span />}
                             <span>
                               {n}개 · 개당 💰{price}
                             </span>
@@ -102,8 +101,7 @@ export function BarnPanel() {
         {tab === 'dex' && (
           <>
             <p className="farm-note">
-              처음 거두면 도감에 올라가고 💰{DEX_NEW_REWARD}, 처음으로 ★★★을 거두면 💰{DEX_NEW_REWARD}를 더 받아요. (★★★ {dexGold}/
-              {ALL_PRODUCTS.length})
+              처음 거두면 도감에 올라가고 💰{DEX_NEW_REWARD}를 받아요. 모두 모아 봐요!
             </p>
             <div className="dex-grid">
               {ALL_PRODUCTS.map((pid) => {
@@ -111,10 +109,9 @@ export function BarnPanel() {
                 if (!info) return null
                 const best = dex[pid] ?? 0
                 return (
-                  <div key={pid} className={`dex-cell${best ? ' got' : ''}${best === 3 ? ' gold' : ''}`}>
+                  <div key={pid} className={`dex-cell${best ? ' got' : ''}`}>
                     <span className="dex-emoji">{best ? info.emoji : '❔'}</span>
                     <span className="dex-name">{best ? info.label : '???'}</span>
-                    <span className="farm-stars">{best ? starText(best) : '☆☆☆'}</span>
                   </div>
                 )
               })}
