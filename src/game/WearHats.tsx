@@ -12,7 +12,7 @@ export const NEW_HATS = new Set([
   // 예전 모자를 새로 그린 것
   'omok1', 'omok2', 'omok3', 'pirate', 'wizard', 'crown', 'headphones', 'horns', 'halo', 'straw', 'party', 'chef', 'beanie', 'cap', 'bunny',
 ])
-export const NEW_HAIR = new Set(['ponytail', 'twinbuns', 'afro', 'mohawk', 'bob', 'curly', 'braid'])
+export const NEW_HAIR = new Set(['ponytail', 'twinbuns', 'mohawk', 'bob', 'braid']) // 곱슬·뽀글은 CharFace 의 CurlyHair
 
 function Sprout() {
   const g = useRef<THREE.Group>(null)
@@ -791,19 +791,6 @@ export function HairMore({ style, color }: { style: string; color: string }) {
           ))}
         </group>
       )
-    case 'afro':
-      return (
-        <group>
-          <mesh position={[0, 0.16, -0.1]} scale={[1.14, 1.0, 1.04]}>
-            <sphereGeometry args={[0.6, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
-            <Toon color={color} />
-          </mesh>
-          <mesh position={[0, -0.02, -0.22]} scale={[1.12, 1.0, 0.8]}>
-            <sphereGeometry args={[0.55, 20, 16]} />
-            <Toon color={color} />
-          </mesh>
-        </group>
-      )
     case 'mohawk':
       return (
         <group>
@@ -836,26 +823,6 @@ export function HairMore({ style, color }: { style: string; color: string }) {
           </mesh>
         </group>
       )
-    case 'curly': {
-      const pts: [number, number, number][] = []
-      for (let i = 0; i < 16; i++) {
-        const a = i * 2.399
-        const t = Math.sqrt((i + 0.5) / 16)
-        const polar = t * Math.PI * 0.42
-        pts.push([Math.sin(polar) * Math.cos(a) * 0.52, 0.16 + Math.cos(polar) * 0.5, Math.sin(polar) * Math.sin(a) * 0.52 - 0.1])
-      }
-      return (
-        <group>
-          <Dome color={color} cover={0.5} y={0.1} />
-          {pts.map(([x, y, z], i) => (
-            <mesh key={i} position={[x, y, z]}>
-              <sphereGeometry args={[0.15, 10, 8]} />
-              <Toon color={color} />
-            </mesh>
-          ))}
-        </group>
-      )
-    }
     case 'braid':
       return (
         <group>

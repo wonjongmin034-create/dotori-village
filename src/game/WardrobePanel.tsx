@@ -64,6 +64,8 @@ export function WardrobePanel() {
   const close = useVillage((s) => s.closeFarm)
   const choose = useVillage((s) => s.chooseWardrobe)
   const houseLv = useVillage((s) => s.items.find((i) => i.type === 'house')?.level ?? 1)
+  const job = useVillage((s) => s.job?.f ?? null)
+  const setAvatar = useVillage((s) => s.setAvatar)
 
   const [slot, setSlot] = useState<Slot>('hair')
   // 아직 안 산 옷은 먼저 입어 보고, 마음에 들면 산다
@@ -73,10 +75,13 @@ export function WardrobePanel() {
 
   const trialItem = trial ? findItem(trial.slot, trial.id) : undefined
   const nullable = (sl: Slot) => sl === 'hat' || sl === 'acc' || sl === 'costume' || sl === 'ride'
-  const shown: Avatar =
+  const worn: Avatar =
     trial && trialItem
       ? { ...avatar, [trial.slot]: nullable(trial.slot) && trial.id === 'none' ? null : trial.id }
       : avatar
+  // 직업 옷을 입고 있어도, 옷을 입어 볼 때는 그 옷이 보이게 잠깐 벗긴다 (머리는 직업 옷과 상관없다)
+  const trying = !!trial && trial.slot !== 'hair' && trial.slot !== 'hairColor'
+  const shown: Avatar = { ...worn, jb: job, jobOff: !!avatar.jobOff || trying }
   const needLv = trialItem ? houseNeeded(trialItem) : 1
   const houseOk = houseLv >= needLv
   const canBuy = !!trialItem && coins >= trialItem.cost && houseOk
@@ -104,6 +109,14 @@ export function WardrobePanel() {
             <PreviewCharacter avatar={shown} />
           </Canvas>
         </div>
+        {job && (
+          <div className="wd-job">
+            <button type="button" className="wd-job-btn" onClick={() => setAvatar({ ...avatar, jobOff: !avatar.jobOff })}>
+              {avatar.jobOff ? '🛡️ 직업 옷 입기' : '👕 직업 옷 벗기'}
+            </button>
+            <small>{avatar.jobOff ? '내가 고른 옷을 입고 있어요.' : '직업 옷을 입고 있어요.'} 직업 망토는 언제나 보여요</small>
+          </div>
+        )}
 
         {trial && trialItem && (
           <div className="wd-trial">

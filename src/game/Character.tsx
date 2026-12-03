@@ -6,6 +6,8 @@ import { rideOf } from './rides'
 import { RideModel } from './RideModel'
 import { Weapon } from './WeaponModel'
 import { JobAura } from './JobAura'
+import { Face, CurlyHair } from './CharFace'
+import { dressForJob, jobDressed, jobFam, JobCape, JobBodyWear, JobArmWear } from './JobWear'
 import { HOLD_ROLL, HOLD_TILT, isFamily } from './weapons'
 import { HatMore, HairMore, NEW_HATS, NEW_HAIR } from './WearHats'
 import {
@@ -60,15 +62,16 @@ function ShortBase({ color }: { color: string }) {
         <Toon color={color} />
       </mesh>
       <mesh position={[0, 0.02, -0.1]} scale={[1.05, 1, 0.9]}>
-        <sphereGeometry args={[0.5, 22, 16, Math.PI * 0.35, Math.PI * 1.3, 0, Math.PI * 0.72]} />
+        <sphereGeometry args={[0.5, 22, 16, Math.PI * 0.85, Math.PI * 1.3, 0, Math.PI * 0.72]} />
         <Toon color={color} />
       </mesh>
     </>
   )
 }
 
-function Hair({ style, color }: { style: string; color: string }) {
+function Hair({ style, color, hat }: { style: string; color: string; hat: boolean }) {
   if (style === 'none') return null
+  if (style === 'curly' || style === 'afro') return <CurlyHair color={color} kind={style} hat={hat} />
   if (NEW_HAIR.has(style)) return <HairMore style={style} color={color} />
   if (style === 'pigtails') {
     return (
@@ -137,15 +140,7 @@ function Hair({ style, color }: { style: string; color: string }) {
     )
   }
   // short (기본)
-  return (
-    <group>
-      <ShortBase color={color} />
-      <mesh position={[0, 0.44, 0]}>
-        <sphereGeometry args={[0.08, 10, 8]} />
-        <Toon color={color} />
-      </mesh>
-    </group>
-  )
+  return <CurlyHair color={color} hat={hat} />
 }
 
 function Hat({ id }: { id: string }) {
@@ -1151,7 +1146,8 @@ function CostumeHeadBase({ id }: { id: string }) {
 // ─────────────────────────── 캐릭터 ───────────────────────────
 
 // 통통한 치비 캐릭터. refs를 통해 Player가 애니메이션한다.
-export function Character({ avatar, refs }: { avatar: Avatar; refs: CharacterRefs }) {
+export function Character({ avatar: raw, refs }: { avatar: Avatar; refs: CharacterRefs }) {
+  const avatar = dressForJob(raw) // 전직했으면 직업 옷
   const ride = rideOf(avatar.ride)
   return (
     <>
@@ -1167,6 +1163,8 @@ export function Character({ avatar, refs }: { avatar: Avatar; refs: CharacterRef
 }
 
 function CharacterBody({ avatar, refs }: { avatar: Avatar; refs: CharacterRefs }) {
+  const job = jobFam(avatar)
+  const dressed = jobDressed(avatar)
   return (
     <group ref={refs.bob}>
       {/* 다리 */}
@@ -1182,14 +1180,18 @@ function CharacterBody({ avatar, refs }: { avatar: Avatar; refs: CharacterRefs }
         <Torso avatar={avatar} />
         <HipPiece avatar={avatar} />
         <BackStuff avatar={avatar} />
+        {job && <JobCape f={job} />}
+        {job && dressed && <JobBodyWear f={job} />}
       </group>
 
       {/* 팔 */}
       <group ref={refs.armL} position={[0.34, 0.66, 0]}>
         <Arm avatar={avatar} />
+        {job && dressed && <JobArmWear f={job} />}
       </group>
       <group ref={refs.armR} position={[-0.34, 0.66, 0]}>
         <Arm avatar={avatar} />
+        {job && dressed && <JobArmWear f={job} />}
         {avatar.weapon && <HeldWeapon avatar={avatar} />}
       </group>
 
@@ -1200,46 +1202,10 @@ function CharacterBody({ avatar, refs }: { avatar: Avatar; refs: CharacterRefs }
           <Toon color={avatar.skin} />
         </mesh>
 
-        {/* 눈 */}
-        <group ref={refs.eyeL} position={[0.17, 0.03, 0.44]}>
-          <mesh scale={[0.7, 1, 0.5]}>
-            <sphereGeometry args={[0.075, 12, 10]} />
-            <meshToonMaterial gradientMap={toonGradient} color="#2b2b2b" />
-          </mesh>
-          <mesh position={[0.02, 0.03, 0.05]}>
-            <sphereGeometry args={[0.022, 6, 6]} />
-            <meshBasicMaterial color="#ffffff" />
-          </mesh>
-        </group>
-        <group ref={refs.eyeR} position={[-0.17, 0.03, 0.44]}>
-          <mesh scale={[0.7, 1, 0.5]}>
-            <sphereGeometry args={[0.075, 12, 10]} />
-            <meshToonMaterial gradientMap={toonGradient} color="#2b2b2b" />
-          </mesh>
-          <mesh position={[0.02, 0.03, 0.05]}>
-            <sphereGeometry args={[0.022, 6, 6]} />
-            <meshBasicMaterial color="#ffffff" />
-          </mesh>
-        </group>
-
-        {/* 볼 */}
-        <mesh position={[0.28, -0.08, 0.38]} scale={[1, 0.7, 0.4]}>
-          <sphereGeometry args={[0.07, 10, 8]} />
-          <meshToonMaterial gradientMap={toonGradient} color="#ffb0b0" transparent opacity={0.8} />
-        </mesh>
-        <mesh position={[-0.28, -0.08, 0.38]} scale={[1, 0.7, 0.4]}>
-          <sphereGeometry args={[0.07, 10, 8]} />
-          <meshToonMaterial gradientMap={toonGradient} color="#ffb0b0" transparent opacity={0.8} />
-        </mesh>
-
-        {/* 입 */}
-        <mesh position={[0, -0.14, 0.45]}>
-          <boxGeometry args={[0.08, 0.03, 0.02]} />
-          <meshToonMaterial gradientMap={toonGradient} color="#b5665a" />
-        </mesh>
+        <Face eyeL={refs.eyeL} eyeR={refs.eyeR} />
 
         {(!avatar.costume || avatar.costume === 'pumpkin' || avatar.costume === 'space') && (
-          <Hair style={avatar.hair} color={avatar.hairColor} />
+          <Hair style={avatar.hair} color={avatar.hairColor} hat={!!avatar.hat} />
         )}
         {avatar.acc && <FaceAcc id={avatar.acc} />}
         {avatar.costume && <CostumeHead id={avatar.costume} />}

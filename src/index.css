@@ -4782,3 +4782,9 @@ canvas {
   font-weight: 700;
   opacity: 0.7;
 }
+
+/* 옷장: 직업 옷 입기/벗기 */
+.wd-job { display: flex; align-items: center; gap: 8px; justify-content: center; margin: 6px 0 2px; flex-wrap: wrap; }
+.wd-job small { color: #7a6a58; font-size: 12px; }
+.wd-job-btn { border: none; border-radius: 999px; padding: 6px 14px; font-weight: 700; background: #6b4aa8; color: #fff; box-shadow: 0 3px 0 #4a3278; cursor: pointer; }
+.wd-job-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #4a3278; }
