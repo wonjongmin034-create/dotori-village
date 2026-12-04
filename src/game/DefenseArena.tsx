@@ -10,7 +10,7 @@ import { DefEffects, pushBoom, pushHeal, pushShot } from './defFx'
 import { HEAL_R, JOB_TIER, MAX_TOWER_TIER, SHIELD_R, TREE_HP, distToLanes, lanePos, mapOf, rangeOf, type DefMap, type Lane, type MonKind, type TowerKind } from './defData'
 import { claimBox, useDef, type MonRow, type TowerRow } from './defState'
 import { BeastAltar, BeastMount } from './beastModels'
-import { AcornTree, BuildPad, HealAura, MonModel, MonsterDen, ShieldAura, SpecMark, TowerModel, KIND_COLOR, type MonAnim, type TowerAnim } from './defModels'
+import { AcornTree, BuildPad, HealAura, MonModel, MoleMound, MonsterDen, ShieldAura, SpecMark, TowerModel, KIND_COLOR, type MonAnim, type TowerAnim } from './defModels'
 
 // 수비대 3D 장면 — 바다 위의 섬 · 돌길 · 빈 터 · 큰 신령나무 · 몬스터 굴 · 탑 · 몬스터 · 공격 연출
 export const PLAYER_COLORS = ['#e8524a', '#3a8fe0', '#3cb85a', '#f0b429']
@@ -33,7 +33,7 @@ const towerHp = new Map<number, number>() // 대장간 수리 연출용: 지난 
 const treeHit = { v: 0 }
 
 const SHOT_H: Record<TowerKind, number> = { sword: 1.6, hammer: 1.0, bow: 2.3, staff: 2.6, axe: 1.6, spear: 0.9 }
-const MON_H: Record<MonKind, number> = { slime: 0.35, blob: 0.5, bat: 1.5, turtle: 0.4, fox: 0.5, goblin: 0.7, bomb: 0.4, king: 1.2, golem: 0.8, shaman: 0.6, drake: 1.6, ghost: 0.9, knight: 0.7 }
+const MON_H: Record<MonKind, number> = { slime: 0.35, blob: 0.5, bat: 1.5, turtle: 0.4, fox: 0.5, goblin: 0.7, bomb: 0.4, king: 1.2, golem: 0.8, shaman: 0.6, drake: 1.6, ghost: 0.9, knight: 0.7, thief: 0.7, mole: 0.4 }
 
 function useSnapTracking() {
   const snap = useDef((s) => s.snap)
@@ -106,7 +106,10 @@ function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+const inWater = (map: DefMap, x: number, z: number, pad = 0) =>
+  !!map.water?.some(([x0, z0, x1, z1]) => x > x0 - pad && x < x1 + pad && z > z0 - pad && z < z1 + pad)
 const freeAt = (map: DefMap, x: number, z: number, pathGap: number, spotGap: number) =>
+  !inWater(map, x, z, 0.6) &&
   distToLanes(map.lanes, x, z) > pathGap &&
   map.spots.every(([sx, sz]) => Math.hypot(sx - x, sz - z) > spotGap) &&
   Math.hypot(x - map.tree[0], z - map.tree[1]) > 2.8 &&
@@ -173,6 +176,7 @@ function Ground({ map }: { map: DefMap }) {
     const out: { p: [number, number, number]; s: [number, number, number]; r: number; c: string }[] = []
     const cols = ['#c9b48e', '#bba680', '#d4c19a', '#b09a74']
     walkLanes(map, 0.3, 0.34, (x, z, nx, nz) => {
+      if (inWater(map, x, z, 0.2)) return
       for (let k = 0; k < 2; k++) {
         const off = (r() - 0.5) * 1.3
         out.push({ p: [x + nx * off, 0.035, z + nz * off], s: [0.2 + r() * 0.12, 0.05, 0.16 + r() * 0.1], r: r() * PI, c: cols[Math.floor(r() * cols.length)] })
@@ -187,17 +191,67 @@ function Ground({ map }: { map: DefMap }) {
       for (const side of [-1, 1]) {
         const px = x + nx * 1.02 * side
         const pz = z + nz * 1.02 * side
-        if (distToLanes(map.lanes, px, pz) < 0.95) continue
+        if (distToLanes(map.lanes, px, pz) < 0.95 || inWater(map, px, pz, 0.2)) continue
         const sc = 0.14 + r() * 0.1
         out.push({ p: [px, 0.06, pz], s: [sc * 1.3, sc * 0.8, sc], r: r() * PI, c: r() < 0.5 ? '#a8a094' : '#968e82' })
       }
     })
     return out
   }, [map])
+  // 길이 강을 건너는 곳 = 다리
+  const bridges = useMemo(() => {
+    const out: { x: number; z: number; len: number; rot: number }[] = []
+    for (const [x0, z0, x1, z1] of map.water ?? [])
+      for (const L of map.lanes)
+        for (const { a, b } of L.segs) {
+          if (a[1] === b[1] && a[1] > z0 && a[1] < z1 && Math.min(a[0], b[0]) < x0 && Math.max(a[0], b[0]) > x1)
+            out.push({ x: (x0 + x1) / 2, z: a[1], len: x1 - x0 + 1.4, rot: PI / 2 })
+          if (a[0] === b[0] && a[0] > x0 && a[0] < x1 && Math.min(a[1], b[1]) < z0 && Math.max(a[1], b[1]) > z1)
+            out.push({ x: a[0], z: (z0 + z1) / 2, len: z1 - z0 + 1.4, rot: 0 })
+        }
+    return out
+  }, [map])
   const sphere = useMemo(() => new THREE.SphereGeometry(1, 8, 6), [])
   return (
     <group>
       <Water half={HX + 1.4} halfZ={HZ + 1.4} rounded={0.7} />
+      {(map.water ?? []).map(([x0, z0, x1, z1], i) => (
+        <group key={'w' + i}>
+          {/* 강바닥 · 물 · 강둑 */}
+          <mesh position={[(x0 + x1) / 2, 0.04, (z0 + z1) / 2]} rotation={[-PI / 2, 0, 0]}>
+            <planeGeometry args={[x1 - x0 + 0.5, z1 - z0]} />
+            <meshToonMaterial gradientMap={toonGradient} color="#c9a46a" />
+          </mesh>
+          <mesh position={[(x0 + x1) / 2, 0.07, (z0 + z1) / 2]} rotation={[-PI / 2, 0, 0]}>
+            <planeGeometry args={[x1 - x0, z1 - z0]} />
+            <meshToonMaterial gradientMap={toonGradient} color="#5aa9d6" transparent opacity={0.92} />
+          </mesh>
+        </group>
+      ))}
+      {bridges.map((b, i) => (
+        <group key={'b' + i} position={[b.x, 0, b.z]} rotation={[0, b.rot, 0]}>
+          {Array.from({ length: Math.round(b.len / 0.42) }, (_, k) => (
+            <mesh key={k} position={[0, 0.16, -b.len / 2 + 0.21 + k * 0.42]}>
+              <boxGeometry args={[2.3, 0.1, 0.36]} />
+              <meshToonMaterial gradientMap={toonGradient} color={k % 2 ? '#9c6b3f' : '#8a5a35'} />
+            </mesh>
+          ))}
+          {[-1, 1].map((s) => (
+            <group key={s}>
+              <mesh position={[s * 1.2, 0.5, 0]}>
+                <boxGeometry args={[0.1, 0.08, b.len]} />
+                <meshToonMaterial gradientMap={toonGradient} color="#7a5030" />
+              </mesh>
+              {[-1, 0, 1].map((k) => (
+                <mesh key={k} position={[s * 1.2, 0.3, k * (b.len / 2 - 0.2)]}>
+                  <boxGeometry args={[0.12, 0.5, 0.12]} />
+                  <meshToonMaterial gradientMap={toonGradient} color="#7a5030" />
+                </mesh>
+              ))}
+            </group>
+          ))}
+        </group>
+      ))}
       <group position={[CX, 0, 0]}>
         <mesh position={[0, -0.7, 0]} userData={{ noShadow: true }}>
           <boxGeometry args={[HX * 2 + 2.2, 0.5, HZ * 2 + 2.2]} />
@@ -390,6 +444,7 @@ function Spots({ map }: { map: DefMap }) {
   const sel = useDef((s) => s.sel)
   const used = new Set(snap?.towers.map((t) => t[1]) ?? [])
   const busy = new Map(snap?.busy ?? [])
+  const locked = new Set(snap?.lock ?? [])
   const pick = (i: number) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     const s = useDef.getState()
@@ -403,7 +458,7 @@ function Spots({ map }: { map: DefMap }) {
         const b = busy.get(i)
         return (
           <group key={i} position={[x, 0, z]} onClick={pick(i)}>
-            <BuildPad on={sel?.t === 'spot' && sel.i === i} busy={!!b} color={b ? colorOf(snap?.members ?? [], b) : '#fff'} />
+            <BuildPad on={sel?.t === 'spot' && sel.i === i} busy={!!b || locked.has(i)} color={b ? colorOf(snap?.members ?? [], b) : locked.has(i) ? '#7a7f88' : '#fff'} />
           </group>
         )
       })}
@@ -563,7 +618,7 @@ function Tower({ row, members, selected, map }: { row: TowerRow; members: string
 }
 
 /* ---------- 몬스터 ---------- */
-const SPEED_ANIM: Record<MonKind, number> = { slime: 9, blob: 7, bat: 10, turtle: 5, fox: 16, goblin: 10, bomb: 13, king: 5, golem: 5, shaman: 9, drake: 8, ghost: 6, knight: 7 }
+const SPEED_ANIM: Record<MonKind, number> = { slime: 9, blob: 7, bat: 10, turtle: 5, fox: 16, goblin: 10, bomb: 13, king: 5, golem: 5, shaman: 9, drake: 8, ghost: 6, knight: 7, thief: 17, mole: 8 }
 function Monster({ row, map }: { row: MonRow; map: DefMap }) {
   const [id, kind, , hp, fx] = row
   const g = useRef<THREE.Group>(null)
@@ -595,16 +650,18 @@ function Monster({ row, map }: { row: MonRow; map: DefMap }) {
       body.current.rotation.z = fx & 16 ? Math.sin(now / 80) * 0.15 : 0
     }
   })
-  const top = kind === 'king' ? 3.0 : kind === 'bat' ? 2.8 : kind === 'drake' ? 3.1 : kind === 'golem' ? 2.4 : kind === 'shaman' ? 2.0 : kind === 'knight' ? 2.1 : kind === 'ghost' ? 1.9 : kind === 'blob' ? 1.7 : kind === 'goblin' ? 1.9 : 1.5
+  const under = !!(fx & 64)
+  const top = under ? 0.9 : kind === 'king' ? 3.0 : kind === 'bat' ? 2.8 : kind === 'drake' ? 3.1 : kind === 'golem' ? 2.4 : kind === 'shaman' ? 2.0 : kind === 'knight' ? 2.1 : kind === 'ghost' ? 1.9 : kind === 'blob' ? 1.7 : kind === 'goblin' || kind === 'thief' ? 1.9 : 1.5
   return (
     <group ref={g}>
       <mesh position={[0, 0.03, 0]} rotation={[-PI / 2, 0, 0]}>
         <circleGeometry args={[kind === 'king' ? 1.2 : kind === 'golem' ? 0.85 : kind === 'knight' ? 0.7 : kind === 'blob' || kind === 'drake' ? 0.75 : 0.52, 14]} />
         <meshBasicMaterial color="#000" transparent opacity={0.18} depthWrite={false} />
       </mesh>
-      <group ref={body}>
+      <group ref={body} visible={!under}>
         <MonModel kind={kind} anim={a} />
       </group>
+      {under && <MoleMound />}
       {kind === 'shaman' && <HealAura r={HEAL_R} />}
       {kind === 'knight' && <ShieldAura r={SHIELD_R} />}
       {fx & 16 ? (

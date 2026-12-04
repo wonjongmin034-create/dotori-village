@@ -702,3 +702,13 @@
   padding: 6px 8px;
   color: #8a5a10;
 }
+.def-map-tip.hard {
+  background: #fff0e6;
+  color: #9a3d12;
+}
+.def-stages .def-hard-need {
+  display: block;
+  margin-top: 2px;
+  color: #c0471a;
+  font-weight: 800;
+}

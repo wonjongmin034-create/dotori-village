@@ -944,6 +944,99 @@ export function ShieldAura({ r }: { r: number }) {
   )
 }
 
+// 엽전 도깨비: 붉은 꼬마 도깨비 — 외뿔, 호랑이 가죽 치마, 등에 엽전 꾸러미, 손에 큰 엽전 (빨리 달린다)
+function Thief({ anim }: { anim: MonAnim }) {
+  const arm = useRef<THREE.Group>(null)
+  const sack = useRef<THREE.Group>(null)
+  useFrame(() => {
+    if (arm.current) arm.current.rotation.x = -0.6 + Math.sin(anim.phase) * 0.7
+    if (sack.current) sack.current.rotation.z = Math.sin(anim.phase * 2) * 0.12
+  })
+  const SKIN = '#e0583f'
+  return (
+    <group>
+      <Legs anim={anim} x={0.1} z={0} c="#b8432f" len={0.26} r={0.06} />
+      {/* 호랑이 가죽 치마 */}
+      <Cyl p={[0, 0.34, 0]} r={0.2} r2={0.26} h={0.16} c="#f2b43a" seg={10} />
+      {[-0.14, 0, 0.14].map((x, i) => (
+        <Bx key={i} p={[x, 0.34, 0.2]} s={[0.035, 0.15, 0.04]} rot={[0, 0, 0.3]} c="#2b211c" />
+      ))}
+      <Ball p={[0, 0.54, 0]} r={0.22} s={[1, 0.95, 0.85]} c={SKIN} />
+      {/* 머리 */}
+      <Ball p={[0, 0.86, 0.02]} r={0.24} c={SKIN} />
+      <Ball p={[0, 1.02, -0.06]} r={0.18} s={[1.2, 0.6, 1]} c="#2b211c" />
+      <Cone p={[0, 1.18, 0.02]} r={0.06} h={0.2} c="#fff1c8" seg={6} />
+      <Eyes y={0.9} z={0.2} gap={0.09} r={0.055} angry />
+      <Ball p={[0, 0.83, 0.24]} r={0.05} c="#c8432f" />
+      {/* 씩 웃는 입 + 송곳니 */}
+      <Bx p={[0, 0.74, 0.21]} s={[0.16, 0.04, 0.03]} c="#5a1e16" />
+      <Cone p={[-0.05, 0.71, 0.22]} r={0.018} h={0.05} c="#ffffff" seg={4} rot={[PI, 0, 0]} />
+      <Cone p={[0.05, 0.71, 0.22]} r={0.018} h={0.05} c="#ffffff" seg={4} rot={[PI, 0, 0]} />
+      {/* 큰 엽전을 든 팔 */}
+      <group ref={arm} position={[0.24, 0.62, 0.04]}>
+        <Cyl p={[0, -0.1, 0.06]} r={0.045} h={0.22} c={SKIN} seg={6} rot={[0.5, 0, 0]} />
+        <group position={[0, -0.18, 0.2]} rotation={[PI / 2, 0, 0]}>
+          <Cyl p={[0, 0, 0]} r={0.13} h={0.03} c={GOLD} seg={14} e={GOLD} ei={0.25} />
+          <Bx p={[0, 0, 0]} s={[0.07, 0.035, 0.07]} c="#5a4220" />
+        </group>
+      </group>
+      {/* 등에 엽전 꾸러미 */}
+      <group ref={sack} position={[0, 0.62, -0.26]}>
+        <Ball p={[0, 0, 0]} r={0.2} s={[1, 1.1, 0.9]} c="#c9a46a" />
+        <Cyl p={[0, 0.2, 0]} r={0.05} h={0.08} c="#8a6a3a" seg={6} />
+        {[0, 1, 2].map((i) => (
+          <Cyl key={i} p={[-0.12 + i * 0.12, 0.2 + (i % 2) * 0.05, 0.08]} r={0.055} h={0.02} c={GOLD} seg={10} rot={[PI / 2.4, 0, 0]} />
+        ))}
+      </group>
+    </group>
+  )
+}
+
+// 땅굴 두더지: 흙빛 털 · 분홍 코 · 큰 앞발톱 · 작은 눈, 머리에 흙 묻은 광부 띠
+function Mole({ anim }: { anim: MonAnim }) {
+  const paws = useRef<THREE.Group>(null)
+  useFrame(() => {
+    if (paws.current) paws.current.rotation.x = Math.sin(anim.phase * 2) * 0.35
+  })
+  const FUR = '#6f5b4c'
+  return (
+    <group>
+      <Ball p={[0, 0.36, -0.05]} r={0.34} s={[1, 0.85, 1.25]} c={FUR} />
+      <Ball p={[0, 0.3, 0.12]} r={0.22} s={[1, 0.8, 1]} c="#8a7564" />
+      <Ball p={[0, 0.48, 0.32]} r={0.22} s={[1, 0.9, 1.1]} c={FUR} />
+      <Ball p={[0, 0.45, 0.54]} r={0.08} s={[1.2, 0.9, 1]} c="#f28a9a" />
+      <Eyes y={0.58} z={0.46} gap={0.09} r={0.035} />
+      <Ring p={[0, 0.56, 0.3]} r={0.21} t={0.035} rot={[PI / 2 - 0.5, 0, 0]} c="#c0392b" />
+      <group ref={paws} position={[0, 0.3, 0.42]}>
+        {[-1, 1].map((s) => (
+          <group key={s} position={[s * 0.2, 0, 0]}>
+            <Ball p={[0, 0, 0]} r={0.1} s={[1.2, 0.6, 1]} c="#f0b8a8" />
+            {[-0.05, 0, 0.05].map((x, i) => (
+              <Cone key={i} p={[x, -0.02, 0.1]} r={0.02} h={0.1} c="#f4efe6" seg={4} rot={[PI / 2, 0, 0]} />
+            ))}
+          </group>
+        ))}
+      </group>
+      <Legs anim={anim} x={0.16} z={-0.25} c="#5a4a3e" len={0.14} r={0.07} />
+    </group>
+  )
+}
+
+// 땅굴 두더지가 땅속으로 숨었을 때: 흙더미만 꿈틀꿈틀
+export function MoleMound() {
+  const g = useRef<THREE.Group>(null)
+  useFrame((s) => {
+    if (g.current) g.current.scale.y = 0.8 + Math.abs(Math.sin(s.clock.elapsedTime * 9)) * 0.35
+  })
+  return (
+    <group ref={g}>
+      <Ball p={[0, 0.05, 0]} r={0.42} s={[1, 0.45, 1.2]} c="#8a6a48" />
+      <Ball p={[0.18, 0.1, 0.2]} r={0.12} c="#a07c56" />
+      <Ball p={[-0.2, 0.08, -0.15]} r={0.1} c="#7a5a3c" />
+    </group>
+  )
+}
+
 export function MonModel({ kind, anim }: { kind: MonKind; anim: MonAnim }) {
   switch (kind) {
     case 'slime':
@@ -970,6 +1063,10 @@ export function MonModel({ kind, anim }: { kind: MonKind; anim: MonAnim }) {
       return <Ghost anim={anim} />
     case 'knight':
       return <Knight anim={anim} />
+    case 'thief':
+      return <Thief anim={anim} />
+    case 'mole':
+      return <Mole anim={anim} />
     default:
       return <King anim={anim} />
   }

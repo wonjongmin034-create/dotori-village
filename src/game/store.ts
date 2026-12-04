@@ -24,7 +24,7 @@ import {
   farmLimit,
 } from './economy'
 import { BOSS_DAILY } from './bossData'
-import { DEF_DAILY, defStage } from './defData'
+import { DEF_DAILY, HARD_STAGE, defStage } from './defData'
 import { STAGE_COUNT, TOWER_DAILY, towerStage } from './towerData'
 import { RAID_REWARD_CLEAR, RAID_REWARD_MVP, RAID_REWARD_PHASE, RAID_REWARD_PHASE_MAX, raidTitleOf } from './raidData'
 import { dailySet, type Question } from './questions'
@@ -141,9 +141,10 @@ export const defOf = (items: PlacedItem[]): DefData => {
   return { st, day: typeof d?.day === 'string' ? d.day : '', n: Math.max(0, Number(d?.n) || 0), gid: Math.max(0, Number(d?.gid) || 0) }
 }
 export const defLeftOf = (d: DefData): number => Math.max(0, DEF_DAILY - (d.day === dateKey() ? d.n : 0))
+// 깬 단계 수 — 어려운 단계(HARD_STAGE~)를 열려면 그 앞 단계를 ★3 으로 깨야 한다
 export const defClearedOf = (d: DefData): number => {
   let c = 0
-  while (c < d.st.length && d.st[c] >= 1) c++
+  while (c < d.st.length && d.st[c] >= (c + 2 >= HARD_STAGE ? 3 : 1)) c++
   return c
 }
 

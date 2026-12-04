@@ -8,6 +8,15 @@ import {
   DEF_STAGES,
   DEF_WAVES,
   EMERGENCY_STUN_S,
+  HARD_BREAK_MS,
+  HARD_GOLD,
+  HARD_STAGE,
+  HARD_SYNERGY,
+  LOCK_S,
+  RAID_STUN_S,
+  RAID_WAVES,
+  UNLOCK_WT,
+  isHard,
   HEAL_PER_S,
   HEAL_R,
   HOLD_S,
@@ -53,7 +62,7 @@ export type DefMember = { n: string; jb: string | null; cl: number; tl: number; 
 export type DefSt = 'prep' | 'wave' | 'break' | 'won' | 'lost' | 'aborted'
 // 탑: [id, 빈 터 번호, 종류, 단계, 갈림길(0·1·2), 주인, 체력 %, 전문가(1/0), 완벽 시공(1/0)]
 export type TowerRow = [number, number, TowerKind, number, number, string, number, number, number]
-// 몬스터: [id, 종류, 길 위 거리, 체력 %, 상태(1 느림 · 2 붙잡힘 · 4 불탐 · 8 중독 · 16 기절 · 32 공격 중), 길 번호]
+// 몬스터: [id, 종류, 길 위 거리, 체력 %, 상태(1 느림 · 2 붙잡힘 · 4 불탐 · 8 중독 · 16 기절 · 32 공격 중 · 64 땅속), 길 번호]
 export type MonRow = [number, MonKind, number, number, number, number]
 export type Snap = {
   gid: number
@@ -72,6 +81,7 @@ export type Snap = {
   next: MonKind[] // 다음 웨이브에 오는 몬스터 종류
   box: number // 보급 상자가 놓인 길 위 거리 (-1 = 없음)
   busy: [number, string][] // 공사 중인 빈 터 [번호, 누가]
+  lock?: number[] // 어려운 단계: 문제를 틀려서 잠깐 못 짓는 빈 터
   members: string[]
   seq: number
 }
@@ -173,7 +183,12 @@ export function defOnPresence(state: Record<string, Meta[]>, allowed: string[]) 
 }
 export const active = (s: { st: DefSt }) => s.st === 'prep' || s.st === 'wave' || s.st === 'break'
 
-export const maxStageFor = (r: DefMember[]) => (r.length ? Math.min(DEF_STAGES, Math.min(...r.map((m) => m.cl)) + 1) : 1)
+export const maxStageFor = (r: DefMember[]) => {
+  if (!r.length) return 1
+  const top = Math.min(DEF_STAGES, Math.min(...r.map((m) => m.cl)) + 1)
+  // 어려운 단계는 모두 직업 무기가 영웅(UNLOCK_WT) 이상이어야 (앞 단계 ★3 조건은 cl 에 들어 있다 — store.defClearedOf)
+  return top >= HARD_STAGE && r.some((m) => m.wt < UNLOCK_WT) ? HARD_STAGE - 1 : top
+}
 export function startBlock(r: DefMember[]): string | null {
   if (r.length < DEF_MIN && !soloDev()) return `${DEF_MIN}명 이상 모여야 해요 (지금 ${r.length}명)`
   if (r.length > DEF_MAX) return `${DEF_MAX}명까지만 함께할 수 있어요`
@@ -244,8 +259,10 @@ class Sim {
   booms: [number, number, number][] = []
   box = -1
   pend = new Map<number, Pending>()
-  emq: { ids: number[]; ok: Set<string>; bad: boolean; done: Set<string>; until: number } | null = null
+  emq: { ids: number[]; ok: Set<string>; bad: boolean; done: Set<string>; until: number; why: 'king' | 'raid' } | null = null
+  locks = new Map<number, number>() // 빈 터 → 다시 지을 수 있는 계산 시각
   kingWave = 0
+  stoleAt = -99
   nextId = 1
   qid = 1
   seq = 1
@@ -286,10 +303,11 @@ class Sim {
         m.kind,
         Math.round(m.d * 10) / 10,
         Math.max(0, Math.round((m.hp / m.max) * 100)),
-        (m.slowUntil > this.t ? 1 : 0) | (m.holdUntil > this.t ? 2 : 0) | (m.burnUntil > this.t ? 4 : 0) | (m.poisonUntil > this.t ? 8 : 0) | (m.stunUntil > this.t ? 16 : 0) | (m.target >= 0 ? 32 : 0),
+        (m.slowUntil > this.t ? 1 : 0) | (m.holdUntil > this.t ? 2 : 0) | (m.burnUntil > this.t ? 4 : 0) | (m.poisonUntil > this.t ? 8 : 0) | (m.stunUntil > this.t ? 16 : 0) | (m.target >= 0 ? 32 : 0) | (this.under(m) ? 64 : 0),
         m.l,
       ]),
       shots: this.shots.slice(-30),
+      lock: [...this.locks].filter(([, until]) => until > this.t).map(([sp]) => sp),
       booms: this.booms.slice(-12),
       next: this.st === 'won' || this.wave >= DEF_WAVES ? [] : [...new Set(waveOf(this.stage, this.wave + 1).map((x) => x[0]))],
       box: this.box,
@@ -317,6 +335,14 @@ class Sim {
     for (let i = 1; i < q.length; i++) if (q[i].at - q[i - 1].at < 0.25) q[i].at = q[i - 1].at + 0.25
     at = 0
     this.queue = q
+    if (isHard(this.stage) && RAID_WAVES.includes(this.wave)) this.startEmergency('raid')
+  }
+
+  // 땅굴 두더지: 지금 땅속인가 (땅 위로 a 만큼 → 땅속으로 b 만큼, 나무 바로 앞에서는 나온다)
+  under(m: Mon) {
+    const b = MONSTERS[m.kind].burrow
+    if (!b || this.leftOf(m) < 1.5) return false
+    return m.d % (b[0] + b[1]) >= b[0]
   }
 
   // 몬스터 위치 · 남은 거리
@@ -335,7 +361,7 @@ class Sim {
     this.mons.push({ id: this.nextId++, kind, hs: hp / def.hp, l, d, hp, max: hp, slowUntil: 0, slowF: 1, holdUntil: 0, burnUntil: 0, burnDps: 0, poisonUntil: 0, poisonDps: 0, stunUntil: 0, target: -1, lastBy: -1 })
     if (kind === 'king' && this.kingWave !== this.wave) {
       this.kingWave = this.wave
-      this.startEmergency()
+      this.startEmergency('king')
     }
   }
 
@@ -397,7 +423,7 @@ class Sim {
       if (d <= SYNERGY_R) kinds.add(o.kind)
       if (o !== x && o.kind === 'hammer' && o.br === 2 && d <= this.towerStats(o).range) forge = true
     }
-    if (kinds.size >= 3) b *= SYNERGY
+    if (kinds.size >= 3) b *= isHard(this.stage) ? HARD_SYNERGY : SYNERGY
     if (forge) b *= 1.2
     return b
   }
@@ -412,7 +438,7 @@ class Sim {
   kill(m: Mon) {
     const def = MONSTERS[m.kind]
     const by = this.towers.find((t) => t.id === m.lastBy)
-    const g = def.gold * TEAM_GOLD[Math.min(4, this.members.length)]
+    const g = def.gold * TEAM_GOLD[Math.min(4, this.members.length)] * (isHard(this.stage) ? HARD_GOLD : 1)
     if (by) {
       this.gold[by.owner] = (this.gold[by.owner] ?? 0) + g * OWNER_SHARE
       this.kills[by.owner] = (this.kills[by.owner] ?? 0) + 1
@@ -470,9 +496,14 @@ class Sim {
       }
       if (stunned || m.holdUntil > t) continue
       const slow = m.slowUntil > t ? m.slowF : 1
-      m.d += def.spd * slow * dt
+      m.d += def.spd * slow * (this.under(m) ? 1.3 : 1) * dt
       if (this.leftOf(m) <= 0) {
         this.tree -= def.leak
+        if (def.steal) {
+          for (const n of this.members) this.gold[n] = Math.max(0, (this.gold[n] ?? 0) - def.steal)
+          if (t - this.stoleAt > 3) note(`💸 엽전 도깨비가 한 사람마다 💰${def.steal}씩 훔쳐 갔어요!`)
+          this.stoleAt = t
+        }
         m.hp = 0
         m.lastBy = -1
         this.booms.push([...this.pos(m), 0.8])
@@ -522,7 +553,7 @@ class Sim {
       // 사거리 안에서 가장 앞서 가는 몬스터
       let best: Mon | null = null
       for (const m of this.mons) {
-        if (m.hp <= 0) continue
+        if (m.hp <= 0 || this.under(m)) continue
         const air = MONSTERS[m.kind].air
         if (air && s.air <= 0) continue
         const [mx, mz] = this.pos(m)
@@ -570,7 +601,7 @@ class Sim {
         const [bx, bz] = this.pos(best)
         this.booms.push([bx, bz, s.splash])
         for (const m of this.mons) {
-          if (m.hp <= 0) continue
+          if (m.hp <= 0 || this.under(m)) continue
           if (MONSTERS[m.kind].air && s.air <= 0) continue
           const [mx, mz] = this.pos(m)
           if (Math.hypot(mx - bx, mz - bz) <= s.splash) hitOne(m, m === best ? 1 : 0.7)
@@ -593,14 +624,14 @@ class Sim {
         return
       }
       this.st = 'break'
-      this.phaseEnd = t + BREAK_MS / 1000
+      this.phaseEnd = t + (isHard(this.stage) ? HARD_BREAK_MS : BREAK_MS) / 1000
       this.box = Math.random() < BOX_CHANCE ? 6 + Math.random() * (this.map.lanes[0].len - 14) : -1
     }
   }
 
   /* ----- 문제 ----- */
   ask(n: string, why: Pending['why'], spot = -1, kind: TowerKind = 'sword', cost = 0): number {
-    const q = defQuestion()
+    const q = defQuestion(isHard(this.stage))
     const qid = this.qid++
     this.pend.set(qid, { n, why, spot, kind, cost, q, at: Date.now() })
     send({ k: 'q', to: n, qid, q: publicDefQ(q), why })
@@ -626,6 +657,9 @@ class Sim {
       } else if (ok) {
         this.gold[n] = (this.gold[n] ?? 0) + pd.cost // 그 사이 자리가 찼다 → 돌려준다
         note = '그 자리는 이미 찼어요 (돈은 돌려받았어요)'
+      } else if (isHard(this.stage)) {
+        this.locks.set(pd.spot, this.t + LOCK_S)
+        note = `틀렸어요… 공사 실패 💸 −${pd.cost} · 🔒 그 자리는 ${LOCK_S}초 동안 못 지어요`
       } else note = `틀렸어요… 공사 실패 💸 −${pd.cost}`
     } else if (pd.why === 'box') {
       if (ok) {
@@ -648,12 +682,13 @@ class Sim {
     for (const [qid, pd] of this.pend) if (now - pd.at > (pd.q.ms ?? 7000) + 1500) this.answer(pd.n, qid, -1, true)
   }
 
-  startEmergency() {
+  startEmergency(why: 'king' | 'raid') {
+    if (this.emq) return
     const ids: number[] = []
     const here = present()
     for (const n of this.members) if (here.has(n)) ids.push(this.ask(n, 'emq'))
-    this.emq = { ids, ok: new Set(), bad: false, done: new Set(), until: this.t + 10.5 }
-    note('🚨 몬스터 대왕 등장! 긴급 퀴즈 — 모두 맞히면 대왕이 기절해요')
+    this.emq = { ids, ok: new Set(), bad: false, done: new Set(), until: this.t + 10.5, why }
+    note(why === 'king' ? '🚨 몬스터 대왕 등장! 긴급 퀴즈 — 모두 맞히면 대왕이 기절해요' : `🚨 요괴 기습! 긴급 퀴즈 — 모두 맞히면 요괴들이 ${RAID_STUN_S}초 동안 멈춰요`)
   }
   finishEmergency() {
     if (!this.emq) return
@@ -667,7 +702,13 @@ class Sim {
     }
     const here = present()
     const need = this.members.filter((m) => here.has(m))
-    if (!e.bad && need.every((m) => e.ok.has(m))) {
+    const allOk = !e.bad && need.every((m) => e.ok.has(m))
+    if (e.why === 'raid') {
+      if (allOk) {
+        for (const m of this.mons) m.stunUntil = Math.max(m.stunUntil, this.t + RAID_STUN_S)
+        note(`⚡ 모두 정답! 요괴들이 ${RAID_STUN_S}초 동안 멈췄어요`)
+      } else note('😵 긴급 퀴즈 실패… 요괴들이 그대로 몰려와요')
+    } else if (allOk) {
       for (const m of this.mons) if (m.kind === 'king') m.stunUntil = this.t + EMERGENCY_STUN_S
       note(`⚡ 모두 정답! 몬스터 대왕이 ${EMERGENCY_STUN_S}초 동안 기절했어요`)
     } else note('😵 긴급 퀴즈 실패… 대왕이 계속 다가와요')
@@ -677,6 +718,7 @@ class Sim {
   request(n: string, spot: number, kind: TowerKind) {
     if (!active(this) || !TOWER_KINDS.includes(kind) || spot < 0 || spot >= this.map.spots.length) return
     if (this.towers.some((x) => x.spot === spot)) return
+    if ((this.locks.get(spot) ?? 0) > this.t) return
     if ([...this.pend.values()].some((p) => p.why === 'build' && (p.spot === spot || p.n === n))) return
     const cost = buildCost(kind, this.jobs[n] ?? null)
     if ((this.gold[n] ?? 0) < cost) return

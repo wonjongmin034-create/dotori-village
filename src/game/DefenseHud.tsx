@@ -23,6 +23,9 @@ import {
   BEASTS,
   JOB_TIER,
   TIER_TITLE,
+  LOCK_S,
+  RAID_WAVES,
+  isHard,
 } from './defData'
 import {
   active,
@@ -315,6 +318,7 @@ function Lobby({ room }: { room: number }) {
       <div className="def-stages">
         {DEF_STAGE_LIST.map((s) => {
           const locked = s.id > maxStage
+          const hardLock = locked && isHard(s.id) && s.id === maxStage + 1
           return (
             <button key={s.id} type="button" className={`${stage === s.id ? 'on' : ''}${locked ? ' locked' : ''}`} disabled={!isHost || locked} onClick={() => chooseDefStage(s.id)}>
               <b>
@@ -324,11 +328,17 @@ function Lobby({ room }: { room: number }) {
               <small>
                 내 별 {stars(d.st[s.id - 1] ?? 0)} · 💰{s.reward.join('/')}
               </small>
+              {hardLock && <small className="def-hard-need">🔥 {s.id - 1}단계 ★★★ · 모두 영웅 무기 필요</small>}
             </button>
           )
         })}
       </div>
       <p className="def-map-tip">🗺️ {stage}단계 맵: {mapOf(stage).tip}</p>
+      {isHard(stage) && (
+        <p className="def-map-tip hard">
+          🔥 어려운 단계 — 문제가 더 어렵고 6초 · 틀리면 그 자리 {LOCK_S}초 못 지음 · {RAID_WAVES.join('·')}웨이브에 요괴 기습 퀴즈 · 돈이 빠듯하고 쉬는 시간이 짧아요 · 서로 다른 탑 3종이 모이면 공격력 +20%
+        </p>
+      )}
       <p className="def-rules">
         🏗️ 빈 터를 눌러 탑 짓기 → 문제 7초 (틀리면 돈을 잃어요) · 💰 몬스터를 잡은 탑 주인 70%, 나머지는 모두가 나눠 가져요 · ⬆️ 내 탑을 눌러 진화 (3단계에서 갈림길) ·
         🎖️ 내 직업 탑은 30% 싸고 2단계로 지어져요
@@ -424,15 +434,19 @@ function SelPanel() {
   const close = () => useDef.setState({ sel: null })
   if (sel.t === 'spot') {
     const busy = snap.busy.some((b) => b[0] === sel.i)
+    const locked = snap.lock?.includes(sel.i)
+    const hard = isHard(snap.stage)
     return (
       <div className="def-sel">
         <div className="def-sel-head">
-          🏗️ 어떤 탑을 지을까요? <small>지을 때 문제 7초 · 틀리면 돈을 잃어요</small>
+          🏗️ 어떤 탑을 지을까요? <small>{hard ? `지을 때 문제 6초 · 틀리면 돈을 잃고 ${LOCK_S}초 동안 못 지어요` : '지을 때 문제 7초 · 틀리면 돈을 잃어요'}</small>
           <button type="button" onClick={close}>
             ✕
           </button>
         </div>
-        {busy ? (
+        {locked ? (
+          <p className="def-sel-note">🔒 문제를 틀려서 잠깐 못 지어요. 조금 뒤에 다시 해 봐요</p>
+        ) : busy ? (
           <p className="def-sel-note">친구가 공사 중이에요</p>
         ) : (
           <div className="def-build">
