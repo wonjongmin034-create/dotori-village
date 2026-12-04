@@ -7,7 +7,6 @@ import { CropView, AnimalView, Beacon } from './FarmModels'
 import { HouseView } from './HouseModels'
 import { BoardModel } from './BoardModel'
 import { ArcadeModel } from './ArcadeModel'
-import { WardrobeModel } from './WardrobeModel'
 import { dateKey, type ClassLunch } from './lunch'
 import { animalReady, cropRipe, normAnimal, normCrop, wiltPending } from './farm'
 
@@ -37,7 +36,8 @@ export function PlacedObjects({ itemsRef }: { itemsRef: RefObject<Group | null> 
     <group ref={itemsRef}>
       {items.map((it) => {
         const entry = CATALOG_MAP[it.type]
-        const special = it.type === 'house' || it.type === 'board' || it.type === 'arcade' || it.type === 'wardrobe'
+        if (it.type === 'wardrobe') return null // 예전 마을의 장롱 (이제는 버튼으로 연다)
+        const special = it.type === 'house' || it.type === 'board' || it.type === 'arcade'
         if (!entry && !special) return null
         const highlight = editing ? selected === it.key : activeFarm === it.key
         const bc = beaconColor(it, today, lunch, friend, cared)
@@ -54,8 +54,6 @@ export function PlacedObjects({ itemsRef }: { itemsRef: RefObject<Group | null> 
               <BoardModel />
             ) : it.type === 'arcade' ? (
               <ArcadeModel level={it.enh?.level ?? 0} />
-            ) : it.type === 'wardrobe' ? (
-              <WardrobeModel />
             ) : (
               entry?.model
             )}

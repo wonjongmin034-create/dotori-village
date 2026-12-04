@@ -124,6 +124,20 @@ canvas {
   background: #3e9b4f;
   box-shadow: 0 4px 16px rgba(47, 122, 64, 0.35);
 }
+.mode-row {
+  position: absolute;
+  top: 46px;
+  right: 14px;
+  display: flex;
+  gap: 8px;
+}
+.mode-row .mode-btn {
+  position: static;
+}
+.mode-btn.char-btn {
+  background: #8a5cc7;
+  box-shadow: 0 4px 16px rgba(110, 70, 170, 0.35);
+}
 .mode-btn:active {
   transform: translateY(1px);
 }

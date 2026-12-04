@@ -57,11 +57,11 @@ export function PreviewCharacter({ avatar }: { avatar: Avatar }) {
 }
 
 export function WardrobePanel() {
-  const open = useVillage((s) => s.items.find((i) => i.key === s.activeFarm)?.type === 'wardrobe')
+  const open = useVillage((s) => s.wardrobeOpen)
   const avatar = useVillage((s) => s.avatar)
   const owned = useVillage((s) => s.wardrobe)
   const coins = useVillage((s) => s.coins)
-  const close = useVillage((s) => s.closeFarm)
+  const close = useVillage((s) => s.closeWardrobe)
   const choose = useVillage((s) => s.chooseWardrobe)
   const houseLv = useVillage((s) => s.items.find((i) => i.type === 'house')?.level ?? 1)
   const job = useVillage((s) => s.job?.f ?? null)
@@ -95,7 +95,7 @@ export function WardrobePanel() {
         <button type="button" className="farm-x" onClick={close} aria-label="닫기">
           ✕
         </button>
-        <h3>👕 옷장</h3>
+        <h3>👕 캐릭터 꾸미기</h3>
 
         <div className="wd-preview">
           <Canvas

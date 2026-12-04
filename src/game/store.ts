@@ -256,11 +256,10 @@ function ensureArcade(items: PlacedItem[]): PlacedItem[] {
   ]
 }
 
-// 옷장 (캐릭터 꾸미기).
+// 옷장 — 예전에는 마을에 놓인 장롱이었지만 이제 '👕 캐릭터 꾸미기' 버튼으로 연다.
+// 예전 마을에 남아 있는 장롱은 치운다 (산 옷은 집(house).wardrobe 에 그대로 있다).
 function ensureWardrobe(items: PlacedItem[]): PlacedItem[] {
-  if (items.some((i) => i.type === 'wardrobe')) return items
-  const [x, z] = isNewVillage(items) ? [-3.5, -2.5] : [-5, -4]
-  return [...items, { key: 'wardrobe', type: 'wardrobe', x, z, rot: Math.PI * 0.1 }]
+  return items.some((i) => i.type === 'wardrobe') ? items.filter((i) => i.type !== 'wardrobe') : items
 }
 
 // 예전 방식(물주기 횟수·시간)의 작물·동물을 새 규칙(하루 한 번 돌봄)으로 옮긴다
@@ -460,6 +459,7 @@ interface VillageState {
   friendsOpen: boolean // 친구 목록 패널
   friendInfoOpen: boolean // 친구 집 정보 패널
   barnOpen: boolean // 창고·시장·도감 창
+  wardrobeOpen: boolean // 캐릭터 꾸미기(옷장) 창
   notice: string | null // 화면 가운데 안내창 (확인을 누를 때까지)
   worksheets: Worksheet[] // 선생님이 보낸 학습지(PDF)
   mySubs: Record<string, MySub> // 학습지 id → 내 제출 상태
@@ -555,6 +555,8 @@ interface VillageState {
   buyAnimal: (key: string, speciesId: string) => void
   collectProduce: (key: string) => void
   openBarn: () => void
+  openWardrobe: () => void
+  closeWardrobe: () => void
   closeBarn: () => void
   sellProduce: (pid: string, star: number, n: number) => void
   sellAllProduce: () => void
@@ -611,6 +613,7 @@ export const useVillage = create<VillageState>((set, get) => {
     friendsOpen: false,
     friendInfoOpen: false,
     barnOpen: false,
+    wardrobeOpen: false,
     notice: null,
     worksheets: [],
     mySubs: {},
@@ -1015,7 +1018,7 @@ export const useVillage = create<VillageState>((set, get) => {
     },
 
     setMode: (mode) =>
-      set({ mode, placing: null, selected: null, activeFarm: null }),
+      set({ mode, placing: null, selected: null, activeFarm: null, wardrobeOpen: false }),
 
     togglePlacing: (type) =>
       set((s) => ({ placing: s.placing === type ? null : type, selected: null })),
@@ -1434,6 +1437,8 @@ export const useVillage = create<VillageState>((set, get) => {
     /* ---------- 창고 · 시장 ---------- */
 
     openBarn: () => set({ barnOpen: true, activeFarm: null }),
+    openWardrobe: () => set({ wardrobeOpen: true, activeFarm: null }),
+    closeWardrobe: () => set({ wardrobeOpen: false }),
     closeBarn: () => set({ barnOpen: false }),
 
     sellProduce: (pid, star, n) => {

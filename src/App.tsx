@@ -109,6 +109,7 @@ export default function App() {
   const roomCount = useLive((s) => s.names.length)
   const openFriends = useVillage((s) => s.openFriends)
   const openBarn = useVillage((s) => s.openBarn)
+  const openWardrobe = useVillage((s) => s.openWardrobe)
   const setMode = useVillage((s) => s.setMode)
   const togglePlacing = useVillage((s) => s.togglePlacing)
   const rotateSelected = useVillage((s) => s.rotateSelected)
@@ -331,13 +332,20 @@ export default function App() {
             🏠 내 마을로 돌아가기
           </button>
         ) : (
-          <button
-            type="button"
-            className="mode-btn"
-            onClick={() => setMode(editing ? 'browse' : 'edit')}
-          >
-            {editing ? '✓ 다 꾸몄어요' : '🔨 마을 꾸미기'}
-          </button>
+          <div className="mode-row">
+            {!editing && !towerOn && !raidRoom && defRoom == null && (
+              <button type="button" className="mode-btn char-btn" onClick={openWardrobe}>
+                👕 캐릭터 꾸미기
+              </button>
+            )}
+            <button
+              type="button"
+              className="mode-btn"
+              onClick={() => setMode(editing ? 'browse' : 'edit')}
+            >
+              {editing ? '✓ 다 꾸몄어요' : '🔨 마을 꾸미기'}
+            </button>
+          </div>
         )}
 
         {!editing && !visiting && plaza == null && bossRoom == null && !raidRoom && !towerOn && defRoom == null && (
