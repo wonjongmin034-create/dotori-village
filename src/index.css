@@ -132,7 +132,114 @@ canvas {
   gap: 8px;
 }
 .mode-row .mode-btn {
-  position: static;
+  position: relative;
+  top: auto;
+  right: auto;
+}
+.mode-btn.farm-btn {
+  background: #c98a2e;
+  box-shadow: 0 4px 16px rgba(170, 110, 30, 0.35);
+}
+.mode-btn.farm-btn.ready {
+  background: #e0a21f;
+  animation: ft-pulse 1.4s ease-in-out infinite;
+}
+.mode-btn.farm-btn.care::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #e5484d;
+  border: 2px solid #fff;
+}
+@keyframes ft-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+@media (max-width: 600px) {
+  .mode-row {
+    gap: 5px;
+  }
+  .mode-row .mode-btn {
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+}
+.farm-tab-card {
+  max-width: 460px;
+}
+.ft-sec {
+  margin: 12px 0 4px;
+}
+.ft-sec h4 {
+  font-size: 14px;
+  color: #2f4a38;
+  margin-bottom: 6px;
+}
+.ft-sec h4 small {
+  font-size: 12px;
+  color: #8a8f86;
+  font-weight: 600;
+}
+.ft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+.ft-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 4px 8px;
+  border: 1px solid #e3e1d2;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  min-height: 92px;
+}
+.ft-slot .ft-emoji {
+  font-size: 26px;
+  line-height: 1.1;
+}
+.ft-slot .ft-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #33423a;
+}
+.ft-slot .ft-state {
+  font-size: 11px;
+  color: #6a756c;
+  font-weight: 700;
+}
+.ft-slot .ft-state.go {
+  color: #b07a10;
+}
+.ft-slot .ft-wilt {
+  font-size: 10px;
+  color: #b0524a;
+}
+.ft-slot .farm-days {
+  margin: 2px 0 0;
+}
+.ft-slot.ready {
+  border-color: #f0c040;
+  background: #fff8df;
+  box-shadow: 0 0 0 2px rgba(240, 192, 64, 0.35);
+}
+.ft-slot.empty {
+  border-style: dashed;
+  background: #f8f7ef;
+}
+.ft-slot.locked {
+  border-style: dashed;
+  background: #f1f0ea;
+  opacity: 0.6;
+  cursor: default;
 }
 .mode-btn.char-btn {
   background: #8a5cc7;

@@ -36,7 +36,8 @@ export function PlacedObjects({ itemsRef }: { itemsRef: RefObject<Group | null> 
     <group ref={itemsRef}>
       {items.map((it) => {
         const entry = CATALOG_MAP[it.type]
-        if (it.type === 'wardrobe') return null // 예전 마을의 장롱 (이제는 버튼으로 연다)
+        // 예전 마을의 장롱 (이제는 버튼으로 연다) · 밭·우리 (이제는 🌾 농장 창에 있다)
+        if (it.type === 'wardrobe' || it.type === 'plot' || it.type === 'coop') return null
         const special = it.type === 'house' || it.type === 'board' || it.type === 'arcade'
         if (!entry && !special) return null
         const highlight = editing ? selected === it.key : activeFarm === it.key

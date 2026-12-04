@@ -18,6 +18,7 @@ import { HousePanel } from './game/HousePanel'
 import { BoardPanel } from './game/BoardPanel'
 import { ArcadePanel } from './game/ArcadePanel'
 import { WardrobePanel } from './game/WardrobePanel'
+import { FarmTab, useFarmBadge } from './game/FarmTab'
 import { DailyLearnPanel } from './game/DailyLearnPanel'
 import { SheetPanel } from './game/SheetPanel'
 import { FriendsPanel } from './game/FriendsPanel'
@@ -53,11 +54,8 @@ import { loadLocalTeacher, logout } from './game/cloud'
 import { CodeGate } from './game/CodeGate'
 import { checkStoredCode, forgetCode } from './game/appcode'
 
-const CATS: { id: Category; label: string }[] = [
-  { id: 'decor', label: '꾸미기' },
-  { id: 'farm', label: '농사' },
-  { id: 'animal', label: '가축' },
-]
+// 밭·우리는 '🌾 농장' 창으로 옮겨서, 마을 꾸미기에는 장식만 남았다
+const CATS: { id: Category; label: string }[] = [{ id: 'decor', label: '꾸미기' }]
 
 export default function App() {
   const [coarse] = useState(
@@ -110,6 +108,8 @@ export default function App() {
   const openFriends = useVillage((s) => s.openFriends)
   const openBarn = useVillage((s) => s.openBarn)
   const openWardrobe = useVillage((s) => s.openWardrobe)
+  const openFarmTab = useVillage((s) => s.openFarmTab)
+  const farmBadge = useFarmBadge()
   const setMode = useVillage((s) => s.setMode)
   const togglePlacing = useVillage((s) => s.togglePlacing)
   const rotateSelected = useVillage((s) => s.rotateSelected)
@@ -334,9 +334,14 @@ export default function App() {
         ) : (
           <div className="mode-row">
             {!editing && !towerOn && !raidRoom && defRoom == null && (
-              <button type="button" className="mode-btn char-btn" onClick={openWardrobe}>
-                👕 캐릭터 꾸미기
-              </button>
+              <>
+                <button type="button" className={`mode-btn farm-btn${farmBadge ? ' ' + farmBadge : ''}`} onClick={openFarmTab}>
+                  🌾 농장{farmBadge === 'ready' ? ' ✨' : ''}
+                </button>
+                <button type="button" className="mode-btn char-btn" onClick={openWardrobe}>
+                  👕 캐릭터 꾸미기
+                </button>
+              </>
             )}
             <button
               type="button"
@@ -446,8 +451,8 @@ export default function App() {
               : visiting
               ? '친구 집을 탭하면 집 단계를 볼 수 있어요 · 구경만 할 수 있어요'
               : coarse
-                ? '밭·우리·게시판을 탭 · 끌어서 카메라 · 두 손가락 확대'
-                : 'WASD 이동 · Space 점프 · 밭/우리/게시판 클릭 · 드래그 카메라 · 휠 확대'}
+                ? '집·게시판을 탭 · 끌어서 카메라 · 두 손가락 확대'
+                : 'WASD 이동 · Space 점프 · 집/게시판 클릭 · 드래그 카메라 · 휠 확대'}
           </div>
         )}
 
@@ -499,7 +504,7 @@ export default function App() {
               </div>
             )}
 
-            <div className="cattabs">
+            <div className="cattabs" hidden={CATS.length < 2}>
               {CATS.map((c) => (
                 <button
                   key={c.id}
@@ -545,6 +550,7 @@ export default function App() {
 
       {!editing && !inFight && !towerBusy && defRoom == null && <Joystick />}
 
+      <FarmTab />
       <FarmPanel />
       <DefensePicker />
       <BarnPanel />

@@ -1,6 +1,7 @@
 import type { PlacedItem } from './store'
 
 // 마을에 놓인 물건끼리 겹치지 않게 하는 규칙.
+// (밭·우리는 이제 마을이 아니라 '🌾 농장' 창에 있다 — 마을 자리를 차지하지 않는다)
 // 밭·우리·집·게시판·강화대·옷장 같은 "큰 물건"은 다른 물건(바닥 장식 제외)과 겹칠 수 없다.
 // 나무·벤치 같은 작은 장식끼리는 지금처럼 자유롭게 놓을 수 있다.
 
@@ -68,6 +69,7 @@ export function collides(
   return items.some(
     (o) =>
       o.key !== ignoreKey &&
+      !isFarm(o.type) &&
       blocks(me.type, o.type) &&
       Math.hypot(o.x - x, o.z - z) < r + radiusOf(o) - 0.05,
   )
@@ -98,31 +100,4 @@ export function findFreeSpot(
     if (!collides(me, cx, cz, items, ignoreKey)) return [cx, cz]
   }
   return null
-}
-
-// 이미 겹쳐 있는 밭·우리를 가까운 빈자리로 옮긴다. (다른 물건은 그대로 두고 밭·우리만 움직임)
-export function resolveFarmOverlaps(
-  items: PlacedItem[],
-  half: number,
-): { items: PlacedItem[]; moved: number } {
-  const fixed = items.filter((i) => !isFarm(i.type))
-  const placed: PlacedItem[] = [...fixed]
-  const next = new Map<string, PlacedItem>()
-  let moved = 0
-  for (const f of items.filter((i) => isFarm(i.type))) {
-    if (!collides(f, f.x, f.z, placed)) {
-      placed.push(f)
-      continue
-    }
-    const spot = findFreeSpot(f, Math.round(f.x), Math.round(f.z), half, placed, undefined, 8)
-    if (spot) {
-      const m = { ...f, x: spot[0], z: spot[1] }
-      next.set(f.key, m)
-      placed.push(m)
-      moved++
-    } else {
-      placed.push(f) // 자리가 정말 없으면 그대로 둔다
-    }
-  }
-  return moved ? { items: items.map((i) => next.get(i.key) ?? i), moved } : { items, moved: 0 }
 }

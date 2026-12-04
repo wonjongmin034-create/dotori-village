@@ -6,7 +6,7 @@ import { animalReady, cropRipe, normAnimal, normCrop, wiltPending } from './farm
 
 export const starText = (n: number) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 3 - n))
 
-function Days({ done, total }: { done: number; total: number }) {
+export function Days({ done, total }: { done: number; total: number }) {
   return (
     <div className="farm-days" aria-label={`${done}/${total}일`}>
       {Array.from({ length: total }, (_, i) => (
@@ -17,7 +17,7 @@ function Days({ done, total }: { done: number; total: number }) {
 }
 
 // 하루 한 번 농장 돌보기 — 밭·우리 어느 창에서나 같은 버튼 (모든 밭과 우리가 함께 자란다)
-function CareBox() {
+export function CareBox() {
   const careFarm = useVillage((s) => s.careFarm)
   const house = useVillage((s) => s.items.find((i) => i.type === 'house'))
   const items = useVillage((s) => s.items)

@@ -29,7 +29,7 @@ import { STAGE_COUNT, TOWER_DAILY, towerStage } from './towerData'
 import { RAID_REWARD_CLEAR, RAID_REWARD_MVP, RAID_REWARD_PHASE, RAID_REWARD_PHASE_MAX, raidTitleOf } from './raidData'
 import { dailySet, type Question } from './questions'
 import type { Worksheet, MySub } from './sheets'
-import { findFreeSpot, resolveFarmOverlaps } from './layout'
+import { findFreeSpot } from './layout'
 import { dateKey, type ClassLunch } from './lunch'
 import { serverNow } from './serverClock'
 import {
@@ -328,9 +328,6 @@ export const landHalf = (items: PlacedItem[]) =>
   items.find((i) => i.type === 'house')?.land ?? LAND_OLD
 
 // 이미 겹쳐 있는 밭·우리를 가까운 빈자리로 옮긴다 (움직인 개수도 돌려줌)
-function ensureLayout(items: PlacedItem[]): PlacedItem[] {
-  return resolveFarmOverlaps(items, landHalf(items)).items
-}
 
 const avatarOf = (items: PlacedItem[]) =>
   normalizeAvatar(items.find((i) => i.type === 'house')?.avatar)
@@ -460,6 +457,7 @@ interface VillageState {
   friendInfoOpen: boolean // 친구 집 정보 패널
   barnOpen: boolean // 창고·시장·도감 창
   wardrobeOpen: boolean // 캐릭터 꾸미기(옷장) 창
+  farmOpen: boolean // 🌾 농장 창 (밭·우리는 마을이 아니라 여기에 있다)
   notice: string | null // 화면 가운데 안내창 (확인을 누를 때까지)
   worksheets: Worksheet[] // 선생님이 보낸 학습지(PDF)
   mySubs: Record<string, MySub> // 학습지 id → 내 제출 상태
@@ -556,6 +554,9 @@ interface VillageState {
   collectProduce: (key: string) => void
   openBarn: () => void
   openWardrobe: () => void
+  openFarmTab: () => void
+  closeFarmTab: () => void
+  addFarmSlot: (type: 'plot' | 'coop') => string | null // 농장에 빈 밭·우리 한 칸 만들기 (집 단계만큼)
   closeWardrobe: () => void
   closeBarn: () => void
   sellProduce: (pid: string, star: number, n: number) => void
@@ -567,7 +568,7 @@ interface VillageState {
 
 const initialRaw = load()
 const initialRef = ensureWeaponRefund(
-  ensureFarm(ensureLayout(ensureDaily(ensureWardrobe(ensureArcade(ensureBoard(ensureHouse(initialRaw.items))))))),
+  ensureFarm(ensureDaily(ensureWardrobe(ensureArcade(ensureBoard(ensureHouse(initialRaw.items)))))),
   initialRaw.coins,
 )
 const initialItems = initialRef.items
@@ -614,6 +615,7 @@ export const useVillage = create<VillageState>((set, get) => {
     friendInfoOpen: false,
     barnOpen: false,
     wardrobeOpen: false,
+    farmOpen: false,
     notice: null,
     worksheets: [],
     mySubs: {},
@@ -948,11 +950,9 @@ export const useVillage = create<VillageState>((set, get) => {
     hydrateFromCloud: (rawCoins, items) => {
       const ref = ensureWeaponRefund(
         ensureFarm(
-          ensureLayout(
-            ensureDaily(
-              ensureWardrobe(ensureArcade(ensureBoard(ensureHouse(items)))),
-              get().classQuestions,
-            ),
+          ensureDaily(
+            ensureWardrobe(ensureArcade(ensureBoard(ensureHouse(items)))),
+            get().classQuestions,
           ),
         ),
         rawCoins,
@@ -1018,7 +1018,7 @@ export const useVillage = create<VillageState>((set, get) => {
     },
 
     setMode: (mode) =>
-      set({ mode, placing: null, selected: null, activeFarm: null, wardrobeOpen: false }),
+      set({ mode, placing: null, selected: null, activeFarm: null, wardrobeOpen: false, farmOpen: false }),
 
     togglePlacing: (type) =>
       set((s) => ({ placing: s.placing === type ? null : type, selected: null })),
@@ -1111,7 +1111,7 @@ export const useVillage = create<VillageState>((set, get) => {
     },
 
     clearAll: () => {
-      const keep = new Set(['house', 'board', 'arcade', 'wardrobe'])
+      const keep = new Set(['house', 'board', 'arcade', 'plot', 'coop']) // 밭·우리는 농장에 있으니 마을을 비워도 그대로
       commit(get().items.filter((i) => keep.has(i.type)))
       set({ selected: null, placing: null })
     },
@@ -1131,13 +1131,8 @@ export const useVillage = create<VillageState>((set, get) => {
         return
       }
       const grown = items.map((i) => (i.type === 'house' ? { ...i, level: cur + 1 } : i))
-      const fixed = resolveFarmOverlaps(grown, landHalf(grown))
-      commit(fixed.items, coins - next.cost)
-      get().flash(
-        fixed.moved
-          ? `집이 ${next.label}(으)로 커졌어요! 🏡 (겹친 밭·우리 ${fixed.moved}개를 옮겼어요)`
-          : `집이 ${next.label}(으)로 커졌어요! 🏡`,
-      )
+      commit(grown, coins - next.cost)
+      get().flash(`집이 ${next.label}(으)로 커졌어요! 🏡`)
     },
 
     expandLand: () => {
@@ -1439,6 +1434,20 @@ export const useVillage = create<VillageState>((set, get) => {
     openBarn: () => set({ barnOpen: true, activeFarm: null }),
     openWardrobe: () => set({ wardrobeOpen: true, activeFarm: null }),
     closeWardrobe: () => set({ wardrobeOpen: false }),
+    openFarmTab: () => set({ farmOpen: true, activeFarm: null }),
+    closeFarmTab: () => set({ farmOpen: false, activeFarm: null }),
+    addFarmSlot: (type) => {
+      const { items } = get()
+      const limit = farmLimit(type, items.find((i) => i.type === 'house')?.level) ?? 0
+      if (items.filter((i) => i.type === type).length >= limit) {
+        get().flash(`${type === 'plot' ? '밭' : '우리'}은(는) 지금 ${limit}개까지예요. 우리 집을 키우면 더 늘어나요!`)
+        return null
+      }
+      // 마을에는 그리지 않으므로 자리(x, z)는 쓰이지 않는다
+      const item: PlacedItem = { key: newKey(), type, x: 0, z: 0, rot: 0 }
+      commit([...items, item])
+      return item.key
+    },
     closeBarn: () => set({ barnOpen: false }),
 
     sellProduce: (pid, star, n) => {
