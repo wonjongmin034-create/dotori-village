@@ -8,7 +8,7 @@ import {
   type Mission,
   type DailyResult,
 } from './store'
-import { DAILY_PER_SUBJECT } from './economy'
+import { DAILY_PER_SUBJECT, START_COINS } from './economy'
 import { dailySet, sanitizeQuestions, type Question } from './questions'
 import { refreshSheets, resetSheets } from './sheets'
 import { sanitizeLunch, type ClassLunch } from './lunch'
@@ -115,6 +115,9 @@ export async function login(
       )
       rememberRev(existing)
     } else {
+      // 새 계정은 언제나 빈 마을(엽전 30·천막·기본 캐릭터)에서 시작한다.
+      // (이 기기에 남아 있던 다른 학생의 마을·엽전을 새 계정으로 옮겨 오지 않게 — 학교 공용 기기)
+      useVillage.getState().hydrateFromCloud(START_COINS, [])
       const st = useVillage.getState()
       const { error: insErr } = await supabase.from('villages').insert({
         class_code: code,
