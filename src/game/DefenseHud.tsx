@@ -28,7 +28,6 @@ import {
   active,
   answerDef,
   checkDefQuizTimeout,
-  canSpeak,
   chooseDefStage,
   giveUpDef,
   maxStageFor,
@@ -36,7 +35,6 @@ import {
   myDefWt,
   requestBuild,
   requestEvolve,
-  speak,
   startBlock,
   startDefense,
   useDef,
@@ -548,11 +546,6 @@ function QuizBox() {
         {q.q.sub && q.q.sub !== q.q.cat && <small className="def-sub">{q.q.sub}</small>}
         <b className="def-q">{head}</b>
         {rest.length > 0 && <span className="def-q2">{rest.join(' ')}</span>}
-        {q.q.say && (
-          <button type="button" className="def-say" onClick={() => speak(q.q.say!)}>
-            🔊 {canSpeak() ? '다시 듣기' : '소리가 안 나는 기기예요'}
-          </button>
-        )}
         <div className="def-opts">
           {q.q.o.map((o, i) => {
             let cls = q.picked === i ? 'picked' : ''

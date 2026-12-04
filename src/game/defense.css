@@ -420,16 +420,6 @@
   color: #33423a;
   margin-bottom: 4px;
 }
-.def-say {
-  margin: 4px 0 6px;
-  padding: 6px 12px;
-  border: none;
-  border-radius: 10px;
-  background: #3a8fe0;
-  color: #fff;
-  font-weight: 800;
-  cursor: pointer;
-}
 .def-opts {
   display: grid;
   grid-template-columns: 1fr 1fr;

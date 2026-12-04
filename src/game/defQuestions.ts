@@ -3,16 +3,15 @@ import { HISTORY } from './historyBank'
 import { HISTORY2 } from './historyBank2'
 import { GRADE_BANK } from './gradeBank'
 import { DAILY_KO } from './dailyBankKo'
-import { SPELLING } from './spellingBank'
 import { mathQ5 } from './mathGrade5'
 import { englishQ, mathQ, shuffle, type BossQ } from './bossQuestions'
 import { QUIZ_LONG_MS, QUIZ_MS } from './defData'
 
-// 수비대 문제 — 초등 5학년 수준의 영어 단어 · 수학 · 한국사 · 국어 어휘 · 받아쓰기.
-//  7초 안에 풀 수 있는 짧은 보기 고르기만 낸다 (글이 길거나 받아쓰기는 9초).
-//  받아쓰기는 낱말·문장을 소리로 읽어 주고(say), 바르게 쓴 것을 고른다. 소리가 안 나는 기기에서는 글로 낸다.
+// 수비대 문제 — 초등 5학년 수준의 영어 단어 · 수학 · 한국사 · 국어 어휘.
+//  7초 안에 풀 수 있는 짧은 보기 고르기만 낸다 (글이 긴 문제는 9초).
+//  (소리를 듣고 푸는 받아쓰기는 뺐다)
 
-export type DefQ = BossQ & { say?: string }
+export type DefQ = BossQ
 
 function build(correct: string, wrongs: string[], t: string, sub: string, cat: string): DefQ {
   const uniq = [...new Set(wrongs.filter((w) => w && w !== correct))].slice(0, 3)
@@ -43,7 +42,6 @@ const vocab = new Pile([
   ...GRADE_BANK.filter((g) => g.c === '국어' && g.lv <= 2 && short(g.q, 46) && !g.q.includes('맞춤법')).map((g) => ({ q: g.q, a: g.a, w: g.w as string[] })),
   ...DAILY_KO.filter((t) => short(t[0], 40) && [t[1], t[2], t[3], t[4]].every((x) => x.length <= 16)).map((t) => ({ q: t[0], a: t[1], w: [t[2], t[3], t[4]] })),
 ])
-const dict = new Pile(SPELLING)
 const words = new Pile(WORDS.map((_, i) => i))
 
 function historyQ(): DefQ {
@@ -53,15 +51,6 @@ function historyQ(): DefQ {
 function vocabQ(): DefQ {
   const v = vocab.next()
   return build(v.a, v.w, v.q, '국어 어휘', '국어')
-}
-// 받아쓰기: 낱말 문제는 그 낱말을, 빈칸 문장은 정답을 넣은 문장을 읽어 준다
-function dictationQ(): DefQ {
-  const s = dict.next()
-  const m = s.q.match(/"([^"]*\(\s*\)[^"]*)"/)
-  const say = m ? m[1].replace(/\(\s*\)/, s.a) : s.a
-  const t = m ? `🔊 잘 듣고 빈칸에 바르게 쓴 것을 고르세요\n"${m[1]}"` : '🔊 잘 듣고 바르게 쓴 것을 고르세요'
-  const q = build(s.a, [...s.w], t, '받아쓰기', '받아쓰기')
-  return { ...q, say }
 }
 function englishWordQ(): DefQ {
   const q = englishQ(words.next()) as DefQ
@@ -77,11 +66,10 @@ function mathShortQ(): DefQ {
 }
 
 const MIX: [number, () => DefQ][] = [
-  [0.25, englishWordQ],
-  [0.25, mathShortQ],
+  [0.3, englishWordQ],
+  [0.3, mathShortQ],
   [0.2, historyQ],
-  [0.15, vocabQ],
-  [0.15, dictationQ],
+  [0.2, vocabQ],
 ]
 
 export function defQuestion(): DefQ {
@@ -95,7 +83,7 @@ export function defQuestion(): DefQ {
     r -= w
   }
   q ??= englishWordQ()
-  const long = q.say != null || q.t.length > 26 || q.o.some((x) => x.length > 12)
+  const long = q.t.length > 26 || q.o.some((x) => x.length > 12)
   return { ...q, ms: long ? QUIZ_LONG_MS : QUIZ_MS }
 }
 

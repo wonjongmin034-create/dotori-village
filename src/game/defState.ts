@@ -792,7 +792,6 @@ function onEvent(p: DefPayload) {
     case 'q':
       if (p.to !== me) return
       useDef.setState({ myQ: { qid: p.qid, q: p.q, why: p.why, at: performance.now(), picked: -1 }, qres: null, sel: null })
-      if (p.q.say) speak(p.q.say)
       return
     case 'qr':
       if (p.to !== me) return
@@ -886,29 +885,6 @@ export function giveUpDef() {
   const q = useDef.getState().myQ
   if (!q || q.picked !== -1) return
   answerDef(-1)
-}
-
-/* ---------- 받아쓰기 소리 ---------- */
-export function canSpeak() {
-  try {
-    return typeof window !== 'undefined' && 'speechSynthesis' in window
-  } catch {
-    return false
-  }
-}
-export function speak(text: string) {
-  if (!canSpeak()) return
-  try {
-    window.speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(text)
-    u.lang = 'ko-KR'
-    u.rate = 0.9
-    const ko = window.speechSynthesis.getVoices().find((v) => v.lang.startsWith('ko'))
-    if (ko) u.voice = ko
-    window.speechSynthesis.speak(u)
-  } catch {
-    /* noop */
-  }
 }
 
 /* ---------- 계산 시험용 (개발 화면) ---------- */
