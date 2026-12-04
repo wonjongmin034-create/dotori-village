@@ -61,7 +61,7 @@ export function FriendStage() {
           <meshBasicMaterial color="#000000" transparent opacity={0.14} depthWrite={false} />
         </mesh>
         <Character avatar={visiting.avatar} refs={refs} />
-        <Html position={[0, 2.25, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, 2.4, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
           <div className="name-tag">{visiting.name}</div>
         </Html>
       </group>

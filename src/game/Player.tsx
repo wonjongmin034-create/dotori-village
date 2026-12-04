@@ -18,6 +18,7 @@ import { slotPos, slotFacing, constrainToArena } from './bossLayout'
 import { swingPose } from './swing'
 import { myRaidSlot } from './raid'
 import { pushPosNow } from './live'
+import { HEAD_Y, HIP_DROP } from './ChibiRig'
 
 const SPEED = 5 // m/s
 const UP = new THREE.Vector3(0, 1, 0)
@@ -189,7 +190,7 @@ export function Player() {
     }
     if (refs.head.current) {
       refs.head.current.rotation.z = moving ? Math.sin(st.phase) * 0.04 : 0
-      refs.head.current.position.y = 1.12 + (moving ? Math.abs(Math.sin(st.phase)) * -0.02 : 0)
+      refs.head.current.position.y = HEAD_Y + (moving ? Math.abs(Math.sin(st.phase)) * -0.02 : 0)
     }
     if (refs.armL.current) refs.armL.current.rotation.x = swing
     if (refs.armR.current) refs.armR.current.rotation.x = -swing
@@ -209,6 +210,7 @@ export function Player() {
       if (refs.legR.current) refs.legR.current.rotation.x = -1.25
       if (refs.armL.current) refs.armL.current.rotation.x = -0.8
       if (refs.armR.current) refs.armR.current.rotation.x = -0.8
+      if (refs.bob.current) refs.bob.current.position.y -= HIP_DROP // 다리가 길어진 만큼 낮춰 앉는다
     }
     // 탈 것을 탔으면 자세를 바꾼다 (타고 있지 않으면 벌어진 팔다리만 원래대로)
     applyRidePose(refs, ride, moving, st.phase)

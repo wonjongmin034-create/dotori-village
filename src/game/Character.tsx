@@ -6,13 +6,15 @@ import { rideOf } from './rides'
 import { RideModel } from './RideModel'
 import { Weapon } from './WeaponModel'
 import { JobAura } from './JobAura'
-import { Face, CurlyHair, EYE_Y } from './CharFace'
-import { dressForJob, jobDressed, jobFam, JobCape, JobBodyWear, JobArmWear } from './JobWear'
+import { CurlyHair } from './CharFace'
+import { dressForJob, jobDressed, jobFam } from './JobWear'
+import { K, HEAD_Y, BODY_Y, ARM_X, ARM_Y, ARM_SPLAY, LEG_X, LEG_Y, FOOT, HIP_DROP, C, RJOB, ChibiFace, ChibiHair, MageHat, TorsoBase, JobTorso, JobCapeR, ArmR, LegR } from './ChibiRig'
+import type { WeaponFamily } from './weapons'
 import { HOLD_ROLL, HOLD_TILT, isFamily } from './weapons'
 import { HatMore, HairMore, NEW_HATS, NEW_HAIR } from './WearHats'
 import {
-  TopMore, HipMore, PantsLeg, ShoeMore,
-  NEW_TOPS, NEW_LONG_TOPS, WHITE_SLEEVE_TOPS, WHITE_BASE_TOPS, NEW_SKIRTS, NEW_SHOES,
+  TopMore, HipMore, ShoeMore,
+  NEW_TOPS, WHITE_SLEEVE_TOPS, WHITE_BASE_TOPS, NEW_SKIRTS, NEW_SHOES,
 } from './WearBody'
 import {
   COSTUME_MORE, NEW_COSTUMES, NEW_FACE_ACC,
@@ -36,7 +38,6 @@ function Toon({ color }: { color: string }) {
 }
 
 const WHITE = '#f4f4f4'
-const LONG_SLEEVE = new Set(['longsleeve', 'knit', 'hoodie', 'jacket', 'dress', 'sailor', 'soccer'])
 
 type Pal = { body: string; belly: string; paw: string; limb?: string; hand?: string }
 const COSTUME: Record<string, Pal> = {
@@ -417,7 +418,7 @@ function Hat({ id }: { id: string }) {
 
 // ─────────────────────────── 상의 ───────────────────────────
 
-function Torso({ avatar }: { avatar: Avatar }) {
+function Torso({ avatar, noBase }: { avatar: Avatar; noBase?: boolean }) {
   const cos = avatar.costume
   if (cos) {
     const p = COSTUME[cos] ?? COSTUME.bear
@@ -476,14 +477,18 @@ function Torso({ avatar }: { avatar: Avatar }) {
   const base = WHITE_BASE_TOPS.has(top) ? WHITE : c
   return (
     <>
-      <mesh>
-        <capsuleGeometry args={[0.29, 0.16, 8, 16]} />
-        <Toon color={base} />
-      </mesh>
-      <mesh position={[0, -0.06, 0.13]} scale={[0.9, 0.7, 0.7]}>
-        <sphereGeometry args={[0.22, 14, 12]} />
-        <Toon color={base} />
-      </mesh>
+      {!noBase && (
+        <>
+          <mesh>
+            <capsuleGeometry args={[0.29, 0.16, 8, 16]} />
+            <Toon color={base} />
+          </mesh>
+          <mesh position={[0, -0.06, 0.13]} scale={[0.9, 0.7, 0.7]}>
+            <sphereGeometry args={[0.22, 14, 12]} />
+            <Toon color={base} />
+          </mesh>
+        </>
+      )}
 
       {top === 'stripe' &&
         [0.04, -0.04, -0.12].map((y, i) => (
@@ -644,111 +649,6 @@ function HipPiece({ avatar }: { avatar: Avatar }) {
 }
 
 // ─────────────────────────── 팔·다리 ───────────────────────────
-
-function Arm({ avatar }: { avatar: Avatar }) {
-  const cos = avatar.costume
-  const p = cos ? (COSTUME[cos] ?? COSTUME.bear) : null
-  const long = !!cos || LONG_SLEEVE.has(avatar.top) || NEW_LONG_TOPS.has(avatar.top)
-  const sleeve = p
-    ? (p.limb ?? p.body)
-    : WHITE_SLEEVE_TOPS.has(avatar.top)
-      ? WHITE
-      : avatar.top === 'tank'
-        ? avatar.skin
-        : avatar.shirt
-  const hand = p ? (p.hand ?? p.paw) : avatar.skin
-  return (
-    <>
-      <mesh position={[0, -0.16, 0]}>
-        <capsuleGeometry args={[0.085, 0.16, 4, 8]} />
-        <Toon color={sleeve} />
-      </mesh>
-      {long && (
-        <mesh position={[0, -0.3, 0]}>
-          <capsuleGeometry args={[0.078, 0.1, 4, 8]} />
-          <Toon color={sleeve} />
-        </mesh>
-      )}
-      <mesh position={[0, long ? -0.4 : -0.3, 0]}>
-        <sphereGeometry args={[0.1, 10, 8]} />
-        <Toon color={hand} />
-      </mesh>
-    </>
-  )
-}
-
-// 오른손에 든 무기: 손 위치에서 앞쪽 위로 비스듬히 뻗는다
-function HeldWeapon({ avatar }: { avatar: Avatar }) {
-  const long = !!avatar.costume || LONG_SLEEVE.has(avatar.top) || NEW_LONG_TOPS.has(avatar.top)
-  return (
-    <group position={[0, long ? -0.4 : -0.3, 0.02]} rotation={[avatar.weapon && isFamily(avatar.weapon) ? HOLD_TILT[avatar.weapon] : 1.05, 0, avatar.weapon && isFamily(avatar.weapon) ? HOLD_ROLL[avatar.weapon] : 0.3]}>
-      <Weapon family={avatar.weapon} tier={avatar.wt} />
-    </group>
-  )
-}
-
-function Leg({ avatar }: { avatar: Avatar }) {
-  const cos = avatar.costume
-  if (cos) {
-    const p = COSTUME[cos] ?? COSTUME.bear
-    return (
-      <>
-        <mesh position={[0, -0.11, 0]}>
-          <capsuleGeometry args={[0.1, 0.12, 4, 8]} />
-          <Toon color={p.limb ?? p.body} />
-        </mesh>
-        <mesh position={[0, -0.25, 0.05]} scale={[1, 0.8, 1.35]}>
-          <sphereGeometry args={[0.12, 12, 10]} />
-          <Toon color={p.paw} />
-        </mesh>
-      </>
-    )
-  }
-
-  const bare =
-    avatar.top === 'dress' || avatar.bottom === 'skirt' || avatar.bottom === 'longskirt' || NEW_SKIRTS.has(avatar.bottom)
-  const hidden = avatar.bottom === 'longskirt' || avatar.bottom === 'hanbokskirt'
-  const pc = avatar.pants
-
-  return (
-    <>
-      {!hidden && bare && (
-        <mesh position={[0, -0.12, 0]}>
-          <capsuleGeometry args={[0.085, 0.12, 4, 8]} />
-          <Toon color={avatar.skin} />
-        </mesh>
-      )}
-      {!bare && (avatar.bottom === 'cargo' || avatar.bottom === 'jogger') && (
-        <PantsLeg bottom={avatar.bottom} color={pc} />
-      )}
-      {!bare && avatar.bottom === 'pants' && (
-        <mesh position={[0, -0.11, 0]}>
-          <capsuleGeometry args={[0.1, 0.1, 4, 8]} />
-          <Toon color={pc} />
-        </mesh>
-      )}
-      {!bare && avatar.bottom === 'capri' && (
-        <mesh position={[0, -0.14, 0]}>
-          <capsuleGeometry args={[0.1, 0.17, 4, 8]} />
-          <Toon color={pc} />
-        </mesh>
-      )}
-      {!bare && avatar.bottom === 'shorts' && (
-        <>
-          <mesh position={[0, -0.04, 0]}>
-            <capsuleGeometry args={[0.11, 0.02, 4, 8]} />
-            <Toon color={pc} />
-          </mesh>
-          <mesh position={[0, -0.16, 0]}>
-            <capsuleGeometry args={[0.085, 0.08, 4, 8]} />
-            <Toon color={avatar.skin} />
-          </mesh>
-        </>
-      )}
-      {!hidden && <Shoe avatar={avatar} />}
-    </>
-  )
-}
 
 function Shoe({ avatar }: { avatar: Avatar }) {
   const c = avatar.shoes
@@ -1145,15 +1045,23 @@ function CostumeHeadBase({ id }: { id: string }) {
 
 // ─────────────────────────── 캐릭터 ───────────────────────────
 
-// 통통한 치비 캐릭터. refs를 통해 Player가 애니메이션한다.
+// 꼬마 모험가 (2.3등신) — 받은 디자인 코드의 몸·얼굴·직업 옷을 그대로 쓴다 (ChibiRig.tsx).
+// 가게 옷·모자·코스튬은 예전 몸에 맞춰 만든 것이라, 새 몸 크기에 맞게 늘려서 입힌다.
+// refs를 통해 Player가 애니메이션한다.
+const TORSO_FIT: [number, number, number] = [1.07, 1.19, 0.82] // 예전 몸통 → 새 몸통
+const HEAD_FIT: [number, number, number] = [0.98, 1.04, 0.906] // 예전 머리 → 새 머리
+const SIT_POSES = new Set(['bike', 'horse', 'cloud'])
+
 export function Character({ avatar: raw, refs }: { avatar: Avatar; refs: CharacterRefs }) {
   const avatar = dressForJob(raw) // 전직했으면 직업 옷
   const ride = rideOf(avatar.ride)
+  // 다리가 길어져서, 앉는 탈것은 그만큼 낮춰 앉힌다
+  const lift = ride ? ride.seat - (SIT_POSES.has(ride.pose) ? HIP_DROP : 0) : 0
   return (
     <>
       <group userData={{ outline: true }}>
         {ride && <RideModel id={ride.id} />}
-        <group position={[0, ride ? ride.seat : 0, ride && ride.pose === 'horse' ? -0.05 : 0]}>
+        <group position={[0, lift, ride && ride.pose === 'horse' ? -0.05 : 0]}>
           <CharacterBody avatar={avatar} refs={refs} />
         </group>
       </group>
@@ -1162,59 +1070,141 @@ export function Character({ avatar: raw, refs }: { avatar: Avatar; refs: Charact
   )
 }
 
+// 오른손에 든 무기: 손 위치에서 앞쪽 위로 비스듬히 뻗는다 (몸과 함께 줄어든다)
+function HeldWeapon({ avatar }: { avatar: Avatar }) {
+  const fam = avatar.weapon && isFamily(avatar.weapon) ? avatar.weapon : null
+  return (
+    <group position={[0, -0.32, 0.03]} rotation={[fam ? HOLD_TILT[fam] : 1.05, 0, fam ? HOLD_ROLL[fam] : 0.3]}>
+      <Weapon family={avatar.weapon} tier={avatar.wt} />
+    </group>
+  )
+}
+
+function LegFull({ avatar, dressed, job }: { avatar: Avatar; dressed: boolean; job: WeaponFamily | null }) {
+  const cos = avatar.costume
+  if (cos) {
+    const p = COSTUME[cos] ?? COSTUME.bear
+    return (
+      <>
+        <LegR thigh={p.limb ?? p.body} shin={p.limb ?? p.body} boot={null} />
+        <mesh position={[0, -0.5, 0.05]} scale={[1.15, 0.85, 1.5]}>
+          <sphereGeometry args={[0.12, 12, 10]} />
+          <Toon color={p.paw} />
+        </mesh>
+      </>
+    )
+  }
+  if (dressed) return <LegR thigh={C.pants} shin={null} boot={C.boot} armor={!!job && RJOB[job].armor} />
+  const bottom = avatar.bottom
+  const skirt = avatar.top === 'dress' || bottom === 'skirt' || bottom === 'longskirt' || NEW_SKIRTS.has(bottom)
+  const hidden = bottom === 'longskirt' || bottom === 'hanbokskirt'
+  if (hidden) return null
+  const boots = avatar.shoeStyle === 'boots'
+  const shortLeg = skirt || bottom === 'shorts' || bottom === 'capri'
+  return (
+    <>
+      <LegR thigh={skirt ? avatar.skin : avatar.pants} shin={shortLeg ? avatar.skin : avatar.pants} boot={boots ? avatar.shoes : null} />
+      {!boots && (
+        <group position={[0, -0.3, 0.01]} scale={[1.15, 1.1, 1.25]}>
+          <Shoe avatar={avatar} />
+        </group>
+      )}
+    </>
+  )
+}
+
 function CharacterBody({ avatar, refs }: { avatar: Avatar; refs: CharacterRefs }) {
   const job = jobFam(avatar)
   const dressed = jobDressed(avatar)
+  const cos = avatar.costume
+  const p = cos ? (COSTUME[cos] ?? COSTUME.bear) : null
+  const top = avatar.top
+  const sleeve = p
+    ? (p.limb ?? p.body)
+    : WHITE_SLEEVE_TOPS.has(top)
+      ? WHITE
+      : top === 'tank'
+        ? avatar.skin
+        : avatar.shirt
+  const hand = p ? (p.hand ?? p.paw) : avatar.skin
+  const armJob = dressed ? job : null
+  const mageHat = dressed && job === 'staff'
+  const showHair = !cos || cos === 'pumpkin' || cos === 'space'
+  const hatOn = !!avatar.hat && !mageHat
+
   return (
     <group ref={refs.bob}>
-      {/* 다리 */}
-      <group ref={refs.legL} position={[0.14, 0.3, 0]}>
-        <Leg avatar={avatar} />
-      </group>
-      <group ref={refs.legR} position={[-0.14, 0.3, 0]}>
-        <Leg avatar={avatar} />
-      </group>
+      <group position={[0, FOOT * K, 0]} scale={K}>
+        {/* 다리 */}
+        <group ref={refs.legL} position={[LEG_X, LEG_Y, 0]}>
+          <LegFull avatar={avatar} dressed={dressed} job={job} />
+        </group>
+        <group ref={refs.legR} position={[-LEG_X, LEG_Y, 0]}>
+          <LegFull avatar={avatar} dressed={dressed} job={job} />
+        </group>
 
-      {/* 몸통 (상의) */}
-      <group ref={refs.body} position={[0, 0.52, 0]}>
-        <Torso avatar={avatar} />
-        <HipPiece avatar={avatar} />
-        <BackStuff avatar={avatar} />
-        {job && <JobCape f={job} />}
-        {job && dressed && <JobBodyWear f={job} />}
-      </group>
+        {/* 몸통 */}
+        <group ref={refs.body} position={[0, BODY_Y, 0]}>
+          {p ? (
+            <group scale={TORSO_FIT}>
+              <Torso avatar={avatar} />
+              <BackStuff avatar={avatar} />
+            </group>
+          ) : dressed && job ? (
+            <>
+              <JobTorso f={job} skin={avatar.skin} />
+              <group scale={TORSO_FIT}>
+                <BackStuff avatar={avatar} />
+              </group>
+            </>
+          ) : (
+            <>
+              <TorsoBase
+                skin={avatar.skin}
+                top={WHITE_BASE_TOPS.has(top) ? WHITE : avatar.shirt}
+                hips={top === 'dress' ? avatar.shirt : avatar.pants}
+                belt={top === 'tee'}
+              />
+              <group scale={TORSO_FIT}>
+                <Torso avatar={avatar} noBase />
+                <HipPiece avatar={avatar} />
+                <BackStuff avatar={avatar} />
+              </group>
+            </>
+          )}
+          {job && <JobCapeR f={job} />}
+        </group>
 
-      {/* 팔 */}
-      <group ref={refs.armL} position={[0.34, 0.66, 0]}>
-        <Arm avatar={avatar} />
-        {job && dressed && <JobArmWear f={job} />}
-      </group>
-      <group ref={refs.armR} position={[-0.34, 0.66, 0]}>
-        <Arm avatar={avatar} />
-        {job && dressed && <JobArmWear f={job} />}
-        {avatar.weapon && <HeldWeapon avatar={avatar} />}
-      </group>
-
-      {/* 머리 */}
-      <group ref={refs.head} position={[0, 1.12, 0]}>
-        <mesh scale={[1, 0.94, 0.96]}>
-          <sphereGeometry args={[0.5, 24, 20]} />
-          <Toon color={avatar.skin} />
-        </mesh>
-
-        <Face eyeL={refs.eyeL} eyeR={refs.eyeR} />
-
-        {(!avatar.costume || avatar.costume === 'pumpkin' || avatar.costume === 'space') && (
-          <Hair style={avatar.hair} color={avatar.hairColor} hat={!!avatar.hat} />
-        )}
-        {/* 안경·가면은 눈 높이에 맞춰 내린다 (얼굴을 바꾸며 눈이 아래로 내려갔다) */}
-        {avatar.acc && (
-          <group position={[0, avatar.acc === 'headchick' ? 0 : EYE_Y - 0.03, 0]}>
-            <FaceAcc id={avatar.acc} />
+        {/* 팔 (살짝 벌린 채로 흔든다) */}
+        <group ref={refs.armL} position={[ARM_X, ARM_Y, 0]}>
+          <group rotation={[0, 0, ARM_SPLAY]}>
+            <ArmR sleeve={sleeve} hand={hand} job={armJob} />
           </group>
-        )}
-        {avatar.costume && <CostumeHead id={avatar.costume} />}
-        {avatar.hat && <Hat id={avatar.hat} />}
+        </group>
+        <group ref={refs.armR} position={[-ARM_X, ARM_Y, 0]}>
+          <group rotation={[0, 0, -ARM_SPLAY]}>
+            <ArmR sleeve={sleeve} hand={hand} job={armJob} />
+            {avatar.weapon && <HeldWeapon avatar={avatar} />}
+          </group>
+        </group>
+
+        {/* 머리 */}
+        <group ref={refs.head} position={[0, HEAD_Y, 0]}>
+          <ChibiFace skin={avatar.skin} hair={avatar.hairColor} eyeL={refs.eyeL} eyeR={refs.eyeR} />
+          {showHair && avatar.hair === 'short' && <ChibiHair color={avatar.hairColor} hat={hatOn} />}
+          <group position={[0, 0, 0.015]} scale={HEAD_FIT}>
+            {showHair && avatar.hair !== 'short' && <Hair style={avatar.hair} color={avatar.hairColor} hat={hatOn} />}
+            {/* 안경·가면은 눈 높이에 맞춘다 */}
+            {avatar.acc && (
+              <group position={[0, avatar.acc === 'headchick' ? 0 : -0.055, 0]}>
+                <FaceAcc id={avatar.acc} />
+              </group>
+            )}
+            {cos && <CostumeHead id={cos} />}
+            {hatOn && <Hat id={avatar.hat!} />}
+          </group>
+          {mageHat && <MageHat />}
+        </group>
       </group>
     </group>
   )

@@ -5,6 +5,7 @@ import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { Character, type CharacterRefs } from './Character'
 import { SimpleFigure } from './SimpleFigure'
+import { HIP_DROP } from './ChibiRig'
 import { playerPos } from './player-state'
 import { useOmok } from './omokState'
 import { useGfx } from './gfx'
@@ -164,6 +165,7 @@ function RemoteFigure({ name, simple }: { name: string; simple: boolean }) {
         if (refs.legR.current) refs.legR.current.rotation.x = -1.25
         if (refs.armL.current) refs.armL.current.rotation.x = -0.8
         if (refs.armR.current) refs.armR.current.rotation.x = -0.8
+        if (refs.bob.current) refs.bob.current.position.y -= HIP_DROP // 다리가 길어진 만큼 낮춰 앉는다
       }
     }
 
@@ -200,7 +202,7 @@ function RemoteFigure({ name, simple }: { name: string; simple: boolean }) {
           <Character avatar={peer?.avatar ?? normalizeAvatar(null)} refs={refs} />
         )}
       </group>
-      <Html position={[0, 2.25, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+      <Html position={[0, 2.4, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
         <div className="name-tag">
           {(() => {
             const t = titleOf(Math.round(Number(peer?.avatar.tt) || 0))
