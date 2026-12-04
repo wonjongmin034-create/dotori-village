@@ -14,6 +14,8 @@ import {
   HARD_SYNERGY,
   LOCK_S,
   RAID_STUN_S,
+  CLONE_HP,
+  UNSEAL_R,
   RAID_WAVES,
   UNLOCK_WT,
   isHard,
@@ -60,9 +62,9 @@ import { isFamily } from './weapons'
 
 export type DefMember = { n: string; jb: string | null; cl: number; tl: number; wt: number } // 이름, 직업, 깬 단계, 오늘 남은 입장, 직업 무기 단계
 export type DefSt = 'prep' | 'wave' | 'break' | 'won' | 'lost' | 'aborted'
-// 탑: [id, 빈 터 번호, 종류, 단계, 갈림길(0·1·2), 주인, 체력 %, 전문가(1/0), 완벽 시공(1/0)]
-export type TowerRow = [number, number, TowerKind, number, number, string, number, number, number]
-// 몬스터: [id, 종류, 길 위 거리, 체력 %, 상태(1 느림 · 2 붙잡힘 · 4 불탐 · 8 중독 · 16 기절 · 32 공격 중 · 64 땅속), 길 번호]
+// 탑: [id, 빈 터 번호, 종류, 단계, 갈림길(0·1·2), 주인, 체력 %, 전문가(1/0), 완벽 시공(1/0), 부적에 묶임(1/0)]
+export type TowerRow = [number, number, TowerKind, number, number, string, number, number, number, number]
+// 몬스터: [id, 종류, 길 위 거리, 체력 %, 상태(1 느림 · 2 붙잡힘 · 4 불탐 · 8 중독 · 16 기절 · 32 공격 중 · 64 땅속 · 128 분신), 길 번호]
 export type MonRow = [number, MonKind, number, number, number, number]
 export type Snap = {
   gid: number
@@ -214,7 +216,7 @@ export function chooseDefStage(stage: number) {
 }
 
 /* ====================== 방장: 계산 ====================== */
-type Tower = { id: number; spot: number; kind: TowerKind; tier: number; br: number; owner: string; hp: number; max: number; cd: number; spec: boolean; perfect: boolean }
+type Tower = { id: number; spot: number; kind: TowerKind; tier: number; br: number; owner: string; hp: number; max: number; cd: number; spec: boolean; perfect: boolean; sealUntil: number }
 type Mon = {
   id: number
   kind: MonKind
@@ -233,6 +235,8 @@ type Mon = {
   stunUntil: number
   target: number // 공격 중인 탑 id (-1 없음)
   lastBy: number // 마지막으로 때린 탑 id
+  cl: number // 구미호: 0 아직 안 갈라짐 · 1 갈라진 본체 · 2 분신
+  sealCd: number // 부적 요괴: 다음 부적까지 남은 초
 }
 type Pending = { n: string; why: 'build' | 'box' | 'emq'; spot: number; kind: TowerKind; cost: number; q: DefQ; at: number }
 
@@ -263,6 +267,7 @@ class Sim {
   locks = new Map<number, number>() // 빈 터 → 다시 지을 수 있는 계산 시각
   kingWave = 0
   stoleAt = -99
+  sealNoted = false
   nextId = 1
   qid = 1
   seq = 1
@@ -297,13 +302,13 @@ class Sim {
       left: this.st === 'prep' || this.st === 'break' ? Math.max(0, Math.round((this.phaseEnd - this.t) * 1000)) : 0,
       gold: Object.fromEntries(Object.entries(this.gold).map(([k, v]) => [k, Math.floor(v)])),
       kills: { ...this.kills },
-      towers: this.towers.map((x) => [x.id, x.spot, x.kind, x.tier, x.br, x.owner, Math.max(0, Math.round((x.hp / x.max) * 100)), x.spec ? 1 : 0, x.perfect ? 1 : 0]),
+      towers: this.towers.map((x) => [x.id, x.spot, x.kind, x.tier, x.br, x.owner, Math.max(0, Math.round((x.hp / x.max) * 100)), x.spec ? 1 : 0, x.perfect ? 1 : 0, x.sealUntil > this.t ? 1 : 0]),
       mons: this.mons.map((m) => [
         m.id,
         m.kind,
         Math.round(m.d * 10) / 10,
         Math.max(0, Math.round((m.hp / m.max) * 100)),
-        (m.slowUntil > this.t ? 1 : 0) | (m.holdUntil > this.t ? 2 : 0) | (m.burnUntil > this.t ? 4 : 0) | (m.poisonUntil > this.t ? 8 : 0) | (m.stunUntil > this.t ? 16 : 0) | (m.target >= 0 ? 32 : 0) | (this.under(m) ? 64 : 0),
+        (m.slowUntil > this.t ? 1 : 0) | (m.holdUntil > this.t ? 2 : 0) | (m.burnUntil > this.t ? 4 : 0) | (m.poisonUntil > this.t ? 8 : 0) | (m.stunUntil > this.t ? 16 : 0) | (m.target >= 0 ? 32 : 0) | (this.under(m) ? 64 : 0) | (m.cl === 2 ? 128 : 0),
         m.l,
       ]),
       shots: this.shots.slice(-30),
@@ -358,7 +363,7 @@ class Sim {
     // 길이 여러 갈래면 번갈아 나온다
     const l = lane >= 0 ? lane : this.laneTurn++ % this.map.lanes.length
     const hp = Math.round(def.hp * waveHpMult(this.stage, Math.max(1, this.wave)) * hpScale * TEAM_HP[Math.min(4, this.members.length)])
-    this.mons.push({ id: this.nextId++, kind, hs: hp / def.hp, l, d, hp, max: hp, slowUntil: 0, slowF: 1, holdUntil: 0, burnUntil: 0, burnDps: 0, poisonUntil: 0, poisonDps: 0, stunUntil: 0, target: -1, lastBy: -1 })
+    this.mons.push({ id: this.nextId++, kind, hs: hp / def.hp, l, d, hp, max: hp, slowUntil: 0, slowF: 1, holdUntil: 0, burnUntil: 0, burnDps: 0, poisonUntil: 0, poisonDps: 0, stunUntil: 0, target: -1, lastBy: -1, cl: 0, sealCd: 2 })
     if (kind === 'king' && this.kingWave !== this.wave) {
       this.kingWave = this.wave
       this.startEmergency('king')
@@ -433,12 +438,24 @@ class Sim {
     m.hp -= dmg
     if (by) m.lastBy = by.id
     if (m.hp <= 0) this.kill(m)
+    else if (m.cl === 0 && MONSTERS[m.kind].clone && m.hp <= m.max / 2) this.splitClones(m)
+  }
+
+  // 꼬리 구미호: 체력이 절반이 되면 분신이 갈라져 나온다
+  splitClones(m: Mon) {
+    m.cl = 1
+    this.booms.push([...this.pos(m), 1])
+    for (let i = 0; i < (MONSTERS[m.kind].clone ?? 0); i++) {
+      this.spawn(m.kind, Math.max(0, m.d - 0.6 * (i + 1)), CLONE_HP, m.l)
+      const c = this.mons[this.mons.length - 1]
+      c.cl = 2
+    }
   }
 
   kill(m: Mon) {
     const def = MONSTERS[m.kind]
     const by = this.towers.find((t) => t.id === m.lastBy)
-    const g = def.gold * TEAM_GOLD[Math.min(4, this.members.length)] * (isHard(this.stage) ? HARD_GOLD : 1)
+    const g = def.gold * TEAM_GOLD[Math.min(4, this.members.length)] * (isHard(this.stage) ? HARD_GOLD : 1) * (m.cl === 2 ? 0.3 : 1)
     if (by) {
       this.gold[by.owner] = (this.gold[by.owner] ?? 0) + g * OWNER_SHARE
       this.kills[by.owner] = (this.kills[by.owner] ?? 0) + 1
@@ -509,6 +526,31 @@ class Sim {
         this.booms.push([...this.pos(m), 0.8])
       }
     }
+    // 부적 요괴: 몇 초마다 가까운 탑 하나에 부적을 붙여 멈추게 한다 (검사 초소가 대신 맞는다)
+    for (const m of this.mons) {
+      const seal = MONSTERS[m.kind].seal
+      if (!seal || m.hp <= 0 || m.stunUntil > t) continue
+      m.sealCd -= dt
+      if (m.sealCd > 0) continue
+      const [mx, mz] = this.pos(m)
+      const near = this.towers
+        .filter((x) => x.sealUntil <= t)
+        .map((x) => ({ x, d: Math.hypot(this.map.spots[x.spot][0] - mx, this.map.spots[x.spot][1] - mz) }))
+        .filter((o) => o.d <= (o.x.kind === 'sword' ? Math.max(seal[0], this.towerStats(o.x).taunt) : seal[0]))
+        .sort((a, b) => (a.x.kind === 'sword' ? 0 : 1) - (b.x.kind === 'sword' ? 0 : 1) || b.x.tier - a.x.tier || a.d - b.d)
+      const x = near[0]?.x
+      if (!x) {
+        m.sealCd = 0.5
+        continue
+      }
+      x.sealUntil = t + seal[2] * (x.kind === 'sword' ? 0.5 : 1)
+      m.sealCd = seal[1]
+      this.shots.push([-x.id, m.id])
+      if (!this.sealNoted) {
+        this.sealNoted = true
+        note('📜 부적 요괴가 탑에 부적을 붙였어요! 그 탑은 잠깐 멈춰요 — 🔨 대장간 곁이면 금방 떼어 내요')
+      }
+    }
     // 치유 주술사: 주변 몬스터를 치료한다
     for (const h of this.mons) {
       const heal = MONSTERS[h.kind].heal
@@ -542,10 +584,12 @@ class Sim {
     for (const x of this.towers) {
       const s = this.towerStats(x)
       const [sx, sz] = this.map.spots[x.spot]
+      if (x.sealUntil > this.t) continue // 부적에 묶인 탑은 아무것도 못 한다
       if (x.kind === 'hammer') {
         for (const o of this.towers) {
-          if (o.hp >= o.max) continue
-          if (Math.hypot(this.map.spots[o.spot][0] - sx, this.map.spots[o.spot][1] - sz) <= s.range) o.hp = Math.min(o.max, o.hp + s.heal * dt)
+          const d = Math.hypot(this.map.spots[o.spot][0] - sx, this.map.spots[o.spot][1] - sz)
+          if (d <= s.range + UNSEAL_R && o.sealUntil > this.t + 0.6) o.sealUntil = this.t + 0.6 // 부적은 조금 더 멀리서도 떼어 낸다
+          if (d <= s.range && o.hp < o.max) o.hp = Math.min(o.max, o.hp + s.heal * dt)
         }
       }
       x.cd -= dt
@@ -652,7 +696,7 @@ class Sim {
         const spec = this.jobs[n] === pd.kind
         const tier = spec ? 2 : 1
         const max = this.maxHpOf(pd.kind, tier, 0, spec)
-        this.towers.push({ id: this.nextId++, spot: pd.spot, kind: pd.kind, tier, br: 0, owner: n, hp: max, max, cd: 0.3, spec, perfect: fast })
+        this.towers.push({ id: this.nextId++, spot: pd.spot, kind: pd.kind, tier, br: 0, owner: n, hp: max, max, cd: 0.3, spec, perfect: fast, sealUntil: 0 })
         note = `${TOWERS[pd.kind].emoji} ${TOWERS[pd.kind].name} 완성!${fast ? ' ⭐ 완벽 시공 (공격력 +10%)' : ''}${spec ? ' 🎖️ 전문가 2단계' : ''}`
       } else if (ok) {
         this.gold[n] = (this.gold[n] ?? 0) + pd.cost // 그 사이 자리가 찼다 → 돌려준다

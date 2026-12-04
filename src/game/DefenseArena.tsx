@@ -10,7 +10,7 @@ import { DefEffects, pushBoom, pushHeal, pushShot } from './defFx'
 import { HEAL_R, JOB_TIER, MAX_TOWER_TIER, SHIELD_R, TREE_HP, distToLanes, lanePos, mapOf, rangeOf, type DefMap, type Lane, type MonKind, type TowerKind } from './defData'
 import { claimBox, useDef, type MonRow, type TowerRow } from './defState'
 import { BeastAltar, BeastMount } from './beastModels'
-import { AcornTree, BuildPad, HealAura, MonModel, MoleMound, MonsterDen, ShieldAura, SpecMark, TowerModel, KIND_COLOR, type MonAnim, type TowerAnim } from './defModels'
+import { AcornTree, BuildPad, HealAura, MeetMark, Mist, MonModel, MoleMound, MonsterDen, SealTag, ShieldAura, SpecMark, TowerModel, KIND_COLOR, type MonAnim, type TowerAnim } from './defModels'
 
 // 수비대 3D 장면 — 바다 위의 섬 · 돌길 · 빈 터 · 큰 신령나무 · 몬스터 굴 · 탑 · 몬스터 · 공격 연출
 export const PLAYER_COLORS = ['#e8524a', '#3a8fe0', '#3cb85a', '#f0b429']
@@ -33,7 +33,7 @@ const towerHp = new Map<number, number>() // 대장간 수리 연출용: 지난 
 const treeHit = { v: 0 }
 
 const SHOT_H: Record<TowerKind, number> = { sword: 1.6, hammer: 1.0, bow: 2.3, staff: 2.6, axe: 1.6, spear: 0.9 }
-const MON_H: Record<MonKind, number> = { slime: 0.35, blob: 0.5, bat: 1.5, turtle: 0.4, fox: 0.5, goblin: 0.7, bomb: 0.4, king: 1.2, golem: 0.8, shaman: 0.6, drake: 1.6, ghost: 0.9, knight: 0.7, thief: 0.7, mole: 0.4 }
+const MON_H: Record<MonKind, number> = { slime: 0.35, blob: 0.5, bat: 1.5, turtle: 0.4, fox: 0.5, goblin: 0.7, bomb: 0.4, king: 1.2, golem: 0.8, shaman: 0.6, drake: 1.6, ghost: 0.9, knight: 0.7, thief: 0.7, mole: 0.4, charm: 0.9, gumiho: 0.6 }
 
 function useSnapTracking() {
   const snap = useDef((s) => s.snap)
@@ -530,7 +530,7 @@ function RangeCircle({ r, color }: { r: number; color: string }) {
 }
 
 function Tower({ row, members, selected, map }: { row: TowerRow; members: string[]; selected: boolean; map: DefMap }) {
-  const [id, spot, kind, tier, br, owner, hp, spec, perfect] = row
+  const [id, spot, kind, tier, br, owner, hp, spec, perfect, sealed] = row
   const g = useRef<THREE.Group>(null)
   const born = useRef(performance.now())
   const [x, z] = map.spots[spot] ?? [0, 0]
@@ -613,12 +613,22 @@ function Tower({ row, members, selected, map }: { row: TowerRow; members: string
         </mesh>
       ))}
       {hp < 100 && <Bar pct={hp} y={kind === 'staff' ? 3.4 : kind === 'bow' ? 3.2 : 2.7} color={hp > 50 ? '#4cd964' : hp > 25 ? '#ffcc00' : '#ff3b30'} />}
+      {/* 부적에 묶여 잠깐 멈춘 탑 */}
+      {sealed ? (
+        <>
+          <SealTag y={1.5} />
+          <mesh position={[0, 0.05, 0]} rotation={[-PI / 2, 0, 0]}>
+            <circleGeometry args={[1.0, 28]} />
+            <meshBasicMaterial color="#f5d76e" transparent opacity={0.35} depthWrite={false} />
+          </mesh>
+        </>
+      ) : null}
     </group>
   )
 }
 
 /* ---------- 몬스터 ---------- */
-const SPEED_ANIM: Record<MonKind, number> = { slime: 9, blob: 7, bat: 10, turtle: 5, fox: 16, goblin: 10, bomb: 13, king: 5, golem: 5, shaman: 9, drake: 8, ghost: 6, knight: 7, thief: 17, mole: 8 }
+const SPEED_ANIM: Record<MonKind, number> = { slime: 9, blob: 7, bat: 10, turtle: 5, fox: 16, goblin: 10, bomb: 13, king: 5, golem: 5, shaman: 9, drake: 8, ghost: 6, knight: 7, thief: 17, mole: 8, charm: 6, gumiho: 15 }
 function Monster({ row, map }: { row: MonRow; map: DefMap }) {
   const [id, kind, , hp, fx] = row
   const g = useRef<THREE.Group>(null)
@@ -646,12 +656,14 @@ function Monster({ row, map }: { row: MonRow; map: DefMap }) {
       const hop = kind === 'slime' || kind === 'blob' ? Math.abs(Math.sin(a.phase * 0.5)) * 0.18 : moving ? Math.abs(Math.sin(a.phase)) * 0.05 : 0
       body.current.position.y = hop
       const sq = kind === 'slime' || kind === 'blob' ? 1 - Math.abs(Math.sin(a.phase * 0.5)) * 0.12 : 1
-      body.current.scale.set(1.45 * (1 + hit * 0.18), 1.45 * sq * (1 - hit * 0.15), 1.45 * (1 + hit * 0.18))
+      const k = fx & 128 ? 1.1 : 1.45
+      body.current.scale.set(k * (1 + hit * 0.18), k * sq * (1 - hit * 0.15), k * (1 + hit * 0.18))
       body.current.rotation.z = fx & 16 ? Math.sin(now / 80) * 0.15 : 0
     }
   })
   const under = !!(fx & 64)
-  const top = under ? 0.9 : kind === 'king' ? 3.0 : kind === 'bat' ? 2.8 : kind === 'drake' ? 3.1 : kind === 'golem' ? 2.4 : kind === 'shaman' ? 2.0 : kind === 'knight' ? 2.1 : kind === 'ghost' ? 1.9 : kind === 'blob' ? 1.7 : kind === 'goblin' || kind === 'thief' ? 1.9 : 1.5
+  const clone = !!(fx & 128)
+  const top = under ? 0.9 : kind === 'king' ? 3.0 : kind === 'bat' ? 2.8 : kind === 'drake' ? 3.1 : kind === 'golem' ? 2.4 : kind === 'shaman' ? 2.0 : kind === 'knight' ? 2.1 : kind === 'ghost' ? 1.9 : kind === 'blob' ? 1.7 : kind === 'goblin' || kind === 'thief' ? 1.9 : kind === 'charm' ? 2.1 : kind === 'gumiho' ? 1.7 : 1.5
   return (
     <group ref={g}>
       <mesh position={[0, 0.03, 0]} rotation={[-PI / 2, 0, 0]}>
@@ -662,6 +674,12 @@ function Monster({ row, map }: { row: MonRow; map: DefMap }) {
         <MonModel kind={kind} anim={a} />
       </group>
       {under && <MoleMound />}
+      {clone && (
+        <mesh position={[0, 0.05, 0]} rotation={[-PI / 2, 0, 0]}>
+          <ringGeometry args={[0.4, 0.55, 20]} />
+          <meshBasicMaterial color="#b98cff" transparent opacity={0.6} depthWrite={false} />
+        </mesh>
+      )}
       {kind === 'shaman' && <HealAura r={HEAL_R} />}
       {kind === 'knight' && <ShieldAura r={SHIELD_R} />}
       {fx & 16 ? (
@@ -786,6 +804,11 @@ function DenSign() {
   )
 }
 
+// 안개 덩어리 [x, z, 크기]
+const MIST: [number, number, number][] = [
+  [-10, -7.5, 2.6], [8, -7.5, 2.4], [-4, -3, 2.2], [4, -3, 2.4], [-8, 3.5, 2.6], [5, 3, 2.2], [-3, 7, 2.4], [11, 4, 2.8], [-12, 8, 2.6], [1, -9.5, 2.2],
+]
+
 export function DefenseArena() {
   useSnapTracking()
   const snap = useDef((s) => s.snap)
@@ -803,6 +826,12 @@ export function DefenseArena() {
         </group>
       ))}
       <Tree map={map} />
+      {map.meet && (
+        <group position={[map.meet[0], 0, map.meet[1]]}>
+          <MeetMark />
+        </group>
+      )}
+      {map.fog && <Mist key={'m' + map.id} items={MIST} />}
       <Spots map={map} />
       {snap?.towers.map((t) => <Tower key={t[0]} row={t} members={members} map={map} selected={sel?.t === 'tower' && sel.id === t[0]} />)}
       {snap?.mons.map((m) => <Monster key={m[0]} row={m} map={map} />)}

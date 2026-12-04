@@ -1037,6 +1037,171 @@ export function MoleMound() {
   )
 }
 
+// 부적 요괴: 살아 움직이는 노란 부적 — 붉은 글씨, 검은 갓, 둥둥 떠서 흔들리고 작은 부적 둘이 둘레를 돈다
+function Charm({ anim }: { anim: MonAnim }) {
+  const g = useRef<THREE.Group>(null)
+  const orbit = useRef<THREE.Group>(null)
+  useFrame((s) => {
+    const t = s.clock.elapsedTime + anim.phase * 0.1
+    if (g.current) {
+      g.current.position.y = 0.2 + Math.sin(t * 3.2) * 0.08
+      g.current.rotation.z = Math.sin(t * 2.4) * 0.12
+    }
+    if (orbit.current) orbit.current.rotation.y = t * 2.2
+  })
+  const PAPER = '#f5d76e'
+  const INK = '#c0392b'
+  return (
+    <group>
+      <group ref={g}>
+        {/* 부적 몸통 (살짝 휜 종이) */}
+        <Bx p={[0, 0.62, 0]} s={[0.46, 0.86, 0.05]} c={PAPER} />
+        <Bx p={[0, 0.62, -0.035]} s={[0.4, 0.8, 0.02]} c="#e8c75a" />
+        {/* 붉은 부적 글씨 */}
+        <Bx p={[0, 0.64, 0.03]} s={[0.3, 0.03, 0.01]} c={INK} />
+        <Bx p={[0, 0.48, 0.03]} s={[0.03, 0.3, 0.01]} c={INK} />
+        <Bx p={[-0.08, 0.44, 0.03]} s={[0.14, 0.025, 0.01]} rot={[0, 0, 0.6]} c={INK} />
+        <Bx p={[0.08, 0.44, 0.03]} s={[0.14, 0.025, 0.01]} rot={[0, 0, -0.6]} c={INK} />
+        <Ring p={[0, 0.29, 0.03]} r={0.06} t={0.016} c={INK} />
+        {/* 눈 · 입 */}
+        <Eyes y={0.9} z={0.04} gap={0.1} r={0.045} angry />
+        <Bx p={[0, 0.78, 0.03]} s={[0.12, 0.025, 0.01]} c="#5a1e16" />
+        {/* 검은 갓 */}
+        <Cyl p={[0, 1.08, 0]} r={0.34} h={0.03} c="#2b2622" seg={16} />
+        <Cyl p={[0, 1.18, 0]} r={0.13} r2={0.12} h={0.2} c="#2b2622" seg={12} />
+        {/* 종이 팔 */}
+        {[-1, 1].map((s) => (
+          <Bx key={s} p={[s * 0.3, 0.66, 0]} s={[0.18, 0.08, 0.02]} rot={[0, 0, s * -0.5]} c={PAPER} />
+        ))}
+        {/* 아래 술 */}
+        <Cyl p={[0, 0.14, 0]} r={0.015} h={0.16} c={INK} seg={5} />
+        <Cone p={[0, 0.02, 0]} r={0.05} h={0.1} c={INK} seg={6} rot={[PI, 0, 0]} />
+      </group>
+      {/* 둘레를 도는 작은 부적 */}
+      <group ref={orbit} position={[0, 0.7, 0]}>
+        {[0, 1].map((i) => (
+          <group key={i} rotation={[0, i * PI, 0]}>
+            <Bx p={[0.48, 0, 0]} s={[0.12, 0.22, 0.015]} c={PAPER} e={PAPER} ei={0.3} />
+            <Bx p={[0.48, 0, 0.01]} s={[0.02, 0.15, 0.01]} c={INK} />
+          </group>
+        ))}
+      </group>
+    </group>
+  )
+}
+
+// 부적에 묶인 탑 위에 떠 있는 큰 부적
+export function SealTag({ y }: { y: number }) {
+  const g = useRef<THREE.Group>(null)
+  useFrame((s) => {
+    if (g.current) {
+      g.current.rotation.z = Math.sin(s.clock.elapsedTime * 3) * 0.12
+      g.current.position.y = y + Math.sin(s.clock.elapsedTime * 4) * 0.06
+    }
+  })
+  return (
+    <group ref={g} position={[0, y, 1.05]} scale={1.5}>
+      <Bx p={[0, 0, 0]} s={[0.4, 0.7, 0.03]} c="#f5d76e" e="#f5d76e" ei={0.35} />
+      <Bx p={[0, 0.18, 0.02]} s={[0.26, 0.04, 0.01]} c="#c0392b" />
+      <Bx p={[0, -0.02, 0.02]} s={[0.04, 0.36, 0.01]} c="#c0392b" />
+      <Ring p={[0, -0.22, 0.02]} r={0.07} t={0.016} c="#c0392b" />
+    </group>
+  )
+}
+
+// 꼬리 구미호: 하얀 여우 · 붉은 눈매 · 부채처럼 펼친 아홉 꼬리 (끝에 보랏빛 여우불) · 머리 위에 떠도는 여우 구슬
+function Gumiho({ anim }: { anim: MonAnim }) {
+  const tails = useRef<THREE.Group>(null)
+  const orb = useRef<THREE.Group>(null)
+  useFrame((s) => {
+    const t = s.clock.elapsedTime
+    if (tails.current) tails.current.children.forEach((c, i) => (c.rotation.x = 0.75 + Math.sin(t * 3 + i * 0.7) * 0.12))
+    if (orb.current) orb.current.position.y = 1.12 + Math.sin(t * 3 + anim.phase * 0.1) * 0.06
+  })
+  const FUR = '#f6f1ea'
+  return (
+    <group>
+      <Ball p={[0, 0.45, 0]} r={0.25} s={[1, 0.95, 1.5]} c={FUR} />
+      <Ball p={[0, 0.66, 0.36]} r={0.22} c={FUR} />
+      <Ball p={[0, 0.6, 0.55]} r={0.09} s={[1, 0.8, 1.2]} c="#ffffff" />
+      <Ball p={[0, 0.62, 0.64]} r={0.035} c="#26211f" seg={8} />
+      <Cone p={[-0.12, 0.9, 0.34]} r={0.07} h={0.2} c={FUR} seg={5} />
+      <Cone p={[0.12, 0.9, 0.34]} r={0.07} h={0.2} c={FUR} seg={5} />
+      <Cone p={[-0.12, 0.89, 0.36]} r={0.035} h={0.12} c="#f28a9a" seg={5} />
+      <Cone p={[0.12, 0.89, 0.36]} r={0.035} h={0.12} c="#f28a9a" seg={5} />
+      <Eyes y={0.72} z={0.53} gap={0.09} r={0.04} angry />
+      {/* 붉은 눈매 */}
+      {[-1, 1].map((s) => (
+        <Bx key={s} p={[s * 0.15, 0.71, 0.5]} s={[0.09, 0.02, 0.02]} rot={[0, 0, s * 0.4]} c="#d63a4a" />
+      ))}
+      <Ball p={[0, 0.52, 0.44]} r={0.06} c="#d63a4a" />
+      {/* 아홉 꼬리 */}
+      <group ref={tails} position={[0, 0.55, -0.32]}>
+        {Array.from({ length: 9 }, (_, i) => {
+          const a = (i - 4) * 0.32
+          return (
+            <group key={i} rotation={[0.75, a, 0]}>
+              <Ball p={[0, 0, -0.36]} r={0.1} s={[0.8, 0.8, 3.4]} c={FUR} />
+              <Ball p={[0, 0, -0.7]} r={0.08} c="#c9a6ff" e="#b98cff" ei={0.7} />
+            </group>
+          )
+        })}
+      </group>
+      {/* 여우 구슬 */}
+      <group ref={orb} position={[0, 1.12, 0.2]}>
+        <Ball p={[0, 0, 0]} r={0.08} c="#d9c4ff" e="#b98cff" ei={0.8} />
+      </group>
+      <Legs anim={anim} x={0.12} z={0.22} c="#ddd5c8" len={0.3} r={0.05} />
+      <Legs anim={anim} x={0.12} z={-0.22} c="#ddd5c8" len={0.3} r={0.05} />
+    </group>
+  )
+}
+
+// 안개 산성길: 길 위를 천천히 떠도는 안개
+export function Mist({ items }: { items: [number, number, number][] }) {
+  const g = useRef<THREE.Group>(null)
+  useFrame((s) => {
+    if (!g.current) return
+    const t = s.clock.elapsedTime
+    g.current.children.forEach((c, i) => {
+      c.position.x = items[i][0] + Math.sin(t * 0.25 + i) * 1.2
+      ;((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.22 + Math.sin(t * 0.5 + i * 1.7) * 0.08
+    })
+  })
+  return (
+    <group ref={g}>
+      {items.map(([x, z, r], i) => (
+        <mesh key={i} position={[x, 0.9 + (i % 3) * 0.25, z]} scale={[r, 0.35, r * 0.7]}>
+          <sphereGeometry args={[1, 12, 8]} />
+          <meshBasicMaterial color="#f4f6fa" transparent opacity={0.25} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+// 길이 모이는 결전 지점 표시 (붉은 고리 · 깃발 둘)
+export function MeetMark() {
+  const m = useRef<THREE.Mesh>(null)
+  useFrame((s) => {
+    if (m.current) (m.current.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(s.clock.elapsedTime * 2.5) * 0.15
+  })
+  return (
+    <group>
+      <mesh ref={m} position={[0, 0.06, 0]} rotation={[-PI / 2, 0, 0]}>
+        <ringGeometry args={[1.05, 1.3, 36]} />
+        <meshBasicMaterial color="#e2483d" transparent opacity={0.4} depthWrite={false} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * 1.5, 0, -1.2]}>
+          <Cyl p={[0, 0.8, 0]} r={0.035} h={1.6} c="#6b4a2e" seg={6} />
+          <Bx p={[0.2, 1.38, 0]} s={[0.4, 0.34, 0.02]} c="#e2483d" />
+        </group>
+      ))}
+    </group>
+  )
+}
+
 export function MonModel({ kind, anim }: { kind: MonKind; anim: MonAnim }) {
   switch (kind) {
     case 'slime':
@@ -1067,6 +1232,10 @@ export function MonModel({ kind, anim }: { kind: MonKind; anim: MonAnim }) {
       return <Thief anim={anim} />
     case 'mole':
       return <Mole anim={anim} />
+    case 'charm':
+      return <Charm anim={anim} />
+    case 'gumiho':
+      return <Gumiho anim={anim} />
     default:
       return <King anim={anim} />
   }
