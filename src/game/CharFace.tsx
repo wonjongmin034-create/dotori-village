@@ -17,45 +17,49 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
   return t
 }
 
-// 까만 점 눈 (반짝이 하나). flip = 왼쪽·오른쪽 거울
-function drawEye(g: CanvasRenderingContext2D, flip: boolean) {
-  if (flip) {
-    g.translate(64, 0)
-    g.scale(-1, 1)
-  }
+// 큰 점 눈 — 까만 타원에 반짝이 두 개 (두 눈 모두 같은 쪽에 빛이 맺힌다)
+function drawEye(g: CanvasRenderingContext2D) {
   g.fillStyle = '#1d130e'
   g.beginPath()
-  g.ellipse(32, 48, 26, 40, 0, 0, Math.PI * 2)
+  g.ellipse(32, 48, 28, 44, 0, 0, Math.PI * 2)
   g.fill()
   g.fillStyle = '#ffffff'
   g.beginPath()
-  g.ellipse(41, 30, 9, 11, 0, 0, Math.PI * 2)
+  g.arc(43, 28, 12, 0, Math.PI * 2)
+  g.fill()
+  g.beginPath()
+  g.arc(23, 66, 5.5, 0, Math.PI * 2)
   g.fill()
 }
 
+// 굵고 짧은 눈썹
 function drawBrow(g: CanvasRenderingContext2D) {
   g.strokeStyle = '#3a2416'
   g.lineCap = 'round'
-  g.lineWidth = 9
+  g.lineWidth = 17
   g.beginPath()
-  g.moveTo(10, 30)
-  g.quadraticCurveTo(48, 10, 86, 24)
+  g.moveTo(12, 30)
+  g.quadraticCurveTo(48, 8, 84, 24)
   g.stroke()
 }
 
+// ω 모양 작은 입
 function drawMouth(g: CanvasRenderingContext2D) {
   g.strokeStyle = '#7a3b2e'
   g.lineCap = 'round'
+  g.lineJoin = 'round'
   g.lineWidth = 7
   g.beginPath()
-  g.moveTo(14, 14)
-  g.quadraticCurveTo(40, 40, 66, 14)
+  g.moveTo(8, 10)
+  g.quadraticCurveTo(24, 38, 40, 12)
+  g.quadraticCurveTo(56, 38, 72, 10)
   g.stroke()
 }
 
 function drawBlush(g: CanvasRenderingContext2D) {
   const gr = g.createRadialGradient(64, 40, 4, 64, 40, 60)
-  gr.addColorStop(0, 'rgba(255,140,140,0.75)')
+  gr.addColorStop(0, 'rgba(255,128,128,0.85)')
+  gr.addColorStop(0.6, 'rgba(255,140,140,0.45)')
   gr.addColorStop(1, 'rgba(255,140,140,0)')
   g.fillStyle = gr
   g.save()
@@ -71,8 +75,8 @@ function faceMats() {
   if (mats) return mats
   const cut = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.4 })
   mats = {
-    eyeL: cut(canvasTex(64, 96, (g) => drawEye(g, false))),
-    eyeR: cut(canvasTex(64, 96, (g) => drawEye(g, true))),
+    eyeL: cut(canvasTex(64, 96, drawEye)),
+    eyeR: cut(canvasTex(64, 96, drawEye)),
     brow: cut(canvasTex(96, 40, drawBrow)),
     mouth: cut(canvasTex(80, 40, drawMouth)),
     blush: new THREE.MeshBasicMaterial({ map: canvasTex(128, 80, drawBlush), transparent: true, depthWrite: false }),
@@ -92,13 +96,15 @@ function onHead(x: number, y: number, lift = 0.012) {
   return { pos: [x + n.x * lift, y + n.y * lift, z + n.z * lift] as [number, number, number], rot: [rx, ry, 0] as [number, number, number] }
 }
 
-const L = onHead(0.185, -0.02)
-const R = onHead(-0.185, -0.02)
-const BL = onHead(0.18, 0.17)
-const BR = onHead(-0.18, 0.17)
-const M = onHead(0, -0.15)
-const CL = onHead(0.29, -0.1, 0.006)
-const CR = onHead(-0.29, -0.1, 0.006)
+// 눈은 얼굴 가운데보다 조금 아래, 서로 가깝게 (치비 비율)
+export const EYE_Y = -0.075
+const L = onHead(0.165, EYE_Y)
+const R = onHead(-0.165, EYE_Y)
+const BL = onHead(0.165, 0.105)
+const BR = onHead(-0.165, 0.105)
+const M = onHead(0, -0.215)
+const CL = onHead(0.29, -0.19, 0.006)
+const CR = onHead(-0.29, -0.19, 0.006)
 const FLAT = { noOutline: true, noShadow: true }
 
 export function Face({ eyeL, eyeR }: { eyeL: RefObject<THREE.Group | null>; eyeR: RefObject<THREE.Group | null> }) {
@@ -106,16 +112,16 @@ export function Face({ eyeL, eyeR }: { eyeL: RefObject<THREE.Group | null>; eyeR
   return (
     <>
       <group ref={eyeL} position={L.pos} rotation={L.rot}>
-        <mesh geometry={plane} material={m.eyeL} scale={[0.085, 0.13, 1]} userData={FLAT} />
+        <mesh geometry={plane} material={m.eyeL} scale={[0.14, 0.19, 1]} userData={FLAT} />
       </group>
       <group ref={eyeR} position={R.pos} rotation={R.rot}>
-        <mesh geometry={plane} material={m.eyeR} scale={[0.085, 0.13, 1]} userData={FLAT} />
+        <mesh geometry={plane} material={m.eyeR} scale={[0.14, 0.19, 1]} userData={FLAT} />
       </group>
-      <mesh geometry={plane} material={m.brow} position={BL.pos} rotation={[BL.rot[0], BL.rot[1], -0.08]} scale={[0.08, 0.035, 1]} userData={FLAT} />
-      <mesh geometry={plane} material={m.brow} position={BR.pos} rotation={[BR.rot[0], BR.rot[1], 0.08]} scale={[-0.08, 0.035, 1]} userData={FLAT} />
-      <mesh geometry={plane} material={m.mouth} position={M.pos} rotation={M.rot} scale={[0.075, 0.038, 1]} userData={FLAT} />
-      <mesh geometry={plane} material={m.blush} position={CL.pos} rotation={CL.rot} scale={[0.15, 0.09, 1]} userData={FLAT} />
-      <mesh geometry={plane} material={m.blush} position={CR.pos} rotation={CR.rot} scale={[0.15, 0.09, 1]} userData={FLAT} />
+      <mesh geometry={plane} material={m.brow} position={BL.pos} rotation={[BL.rot[0], BL.rot[1], -0.08]} scale={[0.12, 0.06, 1]} userData={FLAT} />
+      <mesh geometry={plane} material={m.brow} position={BR.pos} rotation={[BR.rot[0], BR.rot[1], 0.08]} scale={[-0.12, 0.06, 1]} userData={FLAT} />
+      <mesh geometry={plane} material={m.mouth} position={M.pos} rotation={M.rot} scale={[0.1, 0.05, 1]} userData={FLAT} />
+      <mesh geometry={plane} material={m.blush} position={CL.pos} rotation={CL.rot} scale={[0.19, 0.11, 1]} userData={FLAT} />
+      <mesh geometry={plane} material={m.blush} position={CR.pos} rotation={CR.rot} scale={[0.19, 0.11, 1]} userData={FLAT} />
     </>
   )
 }

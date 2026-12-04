@@ -6,7 +6,7 @@ import { rideOf } from './rides'
 import { RideModel } from './RideModel'
 import { Weapon } from './WeaponModel'
 import { JobAura } from './JobAura'
-import { Face, CurlyHair } from './CharFace'
+import { Face, CurlyHair, EYE_Y } from './CharFace'
 import { dressForJob, jobDressed, jobFam, JobCape, JobBodyWear, JobArmWear } from './JobWear'
 import { HOLD_ROLL, HOLD_TILT, isFamily } from './weapons'
 import { HatMore, HairMore, NEW_HATS, NEW_HAIR } from './WearHats'
@@ -1207,7 +1207,12 @@ function CharacterBody({ avatar, refs }: { avatar: Avatar; refs: CharacterRefs }
         {(!avatar.costume || avatar.costume === 'pumpkin' || avatar.costume === 'space') && (
           <Hair style={avatar.hair} color={avatar.hairColor} hat={!!avatar.hat} />
         )}
-        {avatar.acc && <FaceAcc id={avatar.acc} />}
+        {/* 안경·가면은 눈 높이에 맞춰 내린다 (얼굴을 바꾸며 눈이 아래로 내려갔다) */}
+        {avatar.acc && (
+          <group position={[0, avatar.acc === 'headchick' ? 0 : EYE_Y - 0.03, 0]}>
+            <FaceAcc id={avatar.acc} />
+          </group>
+        )}
         {avatar.costume && <CostumeHead id={avatar.costume} />}
         {avatar.hat && <Hat id={avatar.hat} />}
       </group>
