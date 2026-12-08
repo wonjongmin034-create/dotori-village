@@ -3926,7 +3926,7 @@ canvas {
   }
 }
 
-/* 선생님: 비밀번호 카드 · 학생 계정 관리 */
+/* 선생님: 학생 계정 관리 */
 .stu-pin + .stu-pin {
   margin-left: 0;
 }
@@ -3934,16 +3934,108 @@ canvas {
   background: #fde0e0;
   color: #b33a3a;
 }
-.dash-warn {
-  border: 2px solid #e5533d;
-  background: #fff4f0;
+/* 선생님: 우리 반 · 학생용 반 코드 */
+.join-code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 4px 0 8px;
 }
-.dash-warn-text {
-  margin: 0 0 8px;
+.join-code {
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: #fff7dc;
+  border: 2px dashed #e0b84a;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #6b4b12;
+  font-family: ui-monospace, 'Consolas', monospace;
+}
+.join-code-row button,
+.admin-btns button,
+.admin-new button {
+  padding: 8px 12px;
+  border: 1px solid #d9d4be;
+  border-radius: 8px;
+  background: #fff;
   font-size: 13px;
-  font-weight: 700;
-  line-height: 1.5;
-  color: #b33a2a;
+  font-weight: 800;
+  color: #4a5a4f;
+  cursor: pointer;
+}
+.admin-btns button.primary,
+.admin-new button.primary {
+  background: #3f9a52;
+  border-color: #3f9a52;
+  color: #fff;
+}
+.join-code-row button:disabled,
+.admin-new button:disabled {
+  opacity: 0.5;
+}
+/* 관리자 화면 */
+.admin-new {
+  display: flex;
+  gap: 8px;
+}
+.admin-new input {
+  flex: 1;
+  padding: 9px 10px;
+  border: 1px solid #d9d4be;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.admin-shown {
+  border: 2px solid #e0b84a;
+  background: #fffaf0;
+}
+.admin-code {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.admin-code b {
+  margin-left: 6px;
+  font-size: 20px;
+  letter-spacing: 2px;
+  font-family: ui-monospace, 'Consolas', monospace;
+  user-select: all;
+}
+.admin-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.admin-btns button.danger {
+  background: #fde0e0;
+  color: #b33a3a;
+}
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.admin-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px;
+  border-radius: 10px;
+  background: #f7f5ec;
+}
+.admin-row.off {
+  opacity: 0.6;
+}
+.admin-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.admin-main small {
+  color: #6b6f5f;
 }
 .pin-form {
   display: flex;

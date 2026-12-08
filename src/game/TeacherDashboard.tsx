@@ -18,7 +18,7 @@ import { dailySet, parseQuestions, newQuestionId, SUBJECTS, type Question } from
 import { TeacherSheets } from './TeacherSheets'
 import { TeacherLunch } from './TeacherLunch'
 import { TeacherControl } from './TeacherControl'
-import { TeacherPin } from './TeacherPin'
+import { TeacherCodes } from './TeacherCodes'
 import type { Mission } from './store'
 
 // 학생이 오늘 틀린 문제 목록
@@ -459,7 +459,7 @@ export function TeacherDashboard({ classCode, onExit }: { classCode: string; onE
       <header className="dash-head">
         <div>
           <b>선생님 대시보드</b>
-          <span>반 코드 {classCode} · 학생 {data.students.length}명</span>
+          <span>학생 {data.students.length}명</span>
         </div>
         <div className="dash-head-btns">
           <button type="button" onClick={load}>
@@ -479,7 +479,7 @@ export function TeacherDashboard({ classCode, onExit }: { classCode: string; onE
 
       {msg && <div className="dash-toast">{msg}</div>}
 
-      <TeacherPin classCode={classCode} isDefault={data.teacherPin === '1234'} flash={flash} onChanged={load} />
+      <TeacherCodes flash={flash} />
 
       {/* 엽전 주기 */}
       <section className="dash-card">

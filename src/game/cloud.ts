@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { supabase, ensureAuth } from './supabase'
 import { TOWER_TESTERS } from './towerData'
 import {
   useVillage,
@@ -8,64 +8,65 @@ import {
   type Mission,
   type DailyResult,
 } from './store'
-import { DAILY_PER_SUBJECT, START_COINS } from './economy'
+import { DAILY_PER_SUBJECT } from './economy'
 import { dailySet, sanitizeQuestions, type Question } from './questions'
 import { refreshSheets, resetSheets } from './sheets'
 import { sanitizeLunch, type ClassLunch } from './lunch'
 import { pollControl, resetControl, clearRejoinFlag } from './classControl'
 import { syncServerClock } from './serverClock'
 
-const SESSION_KEY = 'dotori.session.v1'
-const TEACHER_KEY = 'dotori.teacher.v1'
+// 로그인 칸 미리 채우기용 (반 코드 · 이름). 비밀번호는 저장하지 않는다.
+const PREFILL_KEY = 'dotori.login.v2'
 
-/* ---------- 세션 (반 코드 + 이름) ---------- */
+/* ---------- 로그인 칸 미리 채우기 ---------- */
 
-export function loadLocalSession(): Session | null {
+export type Prefill = { join: string; name: string }
+
+export function loadPrefill(): Prefill | null {
   try {
-    const raw = localStorage.getItem(SESSION_KEY)
+    const raw = localStorage.getItem(PREFILL_KEY)
     if (!raw) return null
-    const s = JSON.parse(raw) as Partial<Session>
-    if (s && typeof s.classCode === 'string' && typeof s.name === 'string') {
-      return { classCode: s.classCode, name: s.name }
-    }
+    const p = JSON.parse(raw) as Partial<Prefill>
+    if (p && typeof p.join === 'string' && typeof p.name === 'string') return { join: p.join, name: p.name }
   } catch {
     /* noop */
   }
   return null
 }
 
-function saveLocalSession(s: Session | null) {
+function savePrefill(p: Prefill) {
   try {
-    if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s))
-    else localStorage.removeItem(SESSION_KEY)
+    localStorage.setItem(PREFILL_KEY, JSON.stringify(p))
   } catch {
     /* noop */
   }
 }
 
-export function loadLocalTeacher(): string | null {
+/* ---------- 이 기기는 누구인가 (서버가 기억한다) ---------- */
+
+export type WhoAmI = {
+  student: { class: string; name: string; title: string } | null
+  teacher: { class: string; title: string } | null
+  admin: boolean
+}
+
+// null = 서버에 물어보지 못함 (인터넷 문제)
+export async function whoami(): Promise<WhoAmI | null> {
   try {
-    return localStorage.getItem(TEACHER_KEY)
+    if (!(await ensureAuth())) return null
+    const { data, error } = await supabase.rpc('whoami')
+    if (error || !data) return null
+    const d = data as Partial<WhoAmI>
+    return { student: d.student ?? null, teacher: d.teacher ?? null, admin: !!d.admin }
   } catch {
     return null
-  }
-}
-function saveLocalTeacher(code: string | null) {
-  try {
-    if (code) localStorage.setItem(TEACHER_KEY, code)
-    else localStorage.removeItem(TEACHER_KEY)
-  } catch {
-    /* noop */
   }
 }
 
 /* ---------- 로그인 / 불러오기 ---------- */
 
-async function ensureClass(code: string) {
-  await supabase.from('classes').upsert({ code }, { onConflict: 'code', ignoreDuplicates: true })
-}
-
-export type LoginResult = { ok: true } | { ok: false; error: 'pin' | 'network' }
+export type LoginError = 'pin' | 'class' | 'locked' | 'slow' | 'name' | 'full' | 'reserved' | 'network'
+export type LoginResult = { ok: true } | { ok: false; error: LoginError; wait?: number; left?: number }
 
 let last = { coins: -1, items: null as PlacedItem[] | null, homework: ' ' }
 function snapshotNow() {
@@ -76,122 +77,93 @@ function snapshotNow() {
 let quizCorrect = 0
 let quizWrong = 0
 
-export async function login(
-  classCode: string,
-  name: string,
-  pin: string,
-): Promise<LoginResult> {
-  const code = classCode.trim()
+// 학생 로그인: 반 코드 · 이름 · 비밀번호는 서버가 확인한다 (처음 보는 이름이면 서버가 새 마을을 만든다)
+export async function login(join: string, name: string, pin: string): Promise<LoginResult> {
   const who = name.trim()
-  if (!code || !who) return { ok: false, error: 'network' }
-
+  if (!join.trim() || !who) return { ok: false, error: 'network' }
   try {
-    await ensureClass(code)
-
-    void syncServerClock()
-    const { data: existing, error } = await selectMine(code, who, 'coins, items, pin, quiz_correct, quiz_wrong')
-
-    if (error) return { ok: false, error: 'network' }
-
-    if (existing) {
-      if ((existing.pin || '') === '' && pin !== '') {
-        // 선생님이 비밀번호를 초기화한 계정(비어 있음): 처음 입력한 번호가 새 비밀번호가 된다
-        // (.eq('pin', '') 로 "아직 비어 있을 때만" 바꾼다 — 동시에 두 명이 눌러도 먼저 한 쪽만 정해진다)
-        const { data: set, error: upErr } = await supabase
-          .from('villages')
-          .update({ pin })
-          .eq('class_code', code)
-          .eq('name', who)
-          .eq('pin', '')
-          .select('pin')
-        if (upErr) return { ok: false, error: 'network' }
-        if (!set || set.length === 0) return { ok: false, error: 'pin' } // 그 사이 다른 번호로 정해졌다
-      } else if ((existing.pin || '') !== pin) return { ok: false, error: 'pin' }
-      quizCorrect = Number(existing.quiz_correct) || 0
-      quizWrong = Number(existing.quiz_wrong) || 0
-      useVillage.getState().hydrateFromCloud(
-        typeof existing.coins === 'number' ? existing.coins : 30,
-        Array.isArray(existing.items) ? (existing.items as PlacedItem[]) : [],
-      )
-      rememberRev(existing)
-    } else {
-      // 새 계정은 언제나 빈 마을(엽전 30·천막·기본 캐릭터)에서 시작한다.
-      // (이 기기에 남아 있던 다른 학생의 마을·엽전을 새 계정으로 옮겨 오지 않게 — 학교 공용 기기)
-      useVillage.getState().hydrateFromCloud(START_COINS, [])
-      const st = useVillage.getState()
-      const { error: insErr } = await supabase.from('villages').insert({
-        class_code: code,
-        name: who,
-        pin,
-        coins: st.coins,
-        items: st.items,
-      })
-      if (insErr) return { ok: false, error: 'network' }
-      rev = revOn ? 0 : null // 새로 만든 마을은 0번부터
-      quizCorrect = 0
-      quizWrong = 0
+    if (!(await ensureAuth())) return { ok: false, error: 'network' }
+    await dropping // 로그인 화면을 열 때 보낸 '연결 끊기'가 새 로그인보다 늦게 도착하지 않게
+    const { data, error } = await supabase.rpc('student_login', { p_join: join, p_name: who, p_pin: pin })
+    if (error || !data) return { ok: false, error: 'network' }
+    const r = data as { ok: boolean; why?: string; class?: string; name?: string; wait?: number; left?: number }
+    if (!r.ok || !r.class || !r.name) {
+      const why = r.why
+      const known: LoginError[] = ['pin', 'class', 'locked', 'slow', 'name', 'full', 'reserved']
+      const e: LoginError = why === 'pinformat' ? 'pin' : known.includes(why as LoginError) ? (why as LoginError) : 'network'
+      return { ok: false, error: e, wait: r.wait, left: r.left }
     }
-
-    const session: Session = { classCode: code, name: who }
-    await refreshClass(code)
-    saveLocalSession(session)
-    snapshotNow()
-    void markSeen()
-    useVillage.setState({ session, cloud: 'synced' })
-    startPolling()
-    void pollGrants()
-    void refreshSheets()
-    void pollControl()
-    return { ok: true }
+    savePrefill({ join: join.trim(), name: r.name })
+    return (await enter({ classCode: r.class, name: r.name })) ? { ok: true } : { ok: false, error: 'network' }
   } catch {
     return { ok: false, error: 'network' }
   }
 }
 
-export async function resume(session: Session): Promise<'in' | 'login'> {
+// 서버가 확인해 준 학생으로 마을을 불러와 들어간다
+async function enter(session: Session): Promise<boolean> {
+  void syncServerClock()
+  const { data, error } = await selectMine(session.classCode, session.name, 'coins, items, quiz_correct, quiz_wrong')
+  if (error || !data) return false
+  quizCorrect = Number(data.quiz_correct) || 0
+  quizWrong = Number(data.quiz_wrong) || 0
+  useVillage.getState().hydrateFromCloud(
+    typeof data.coins === 'number' ? data.coins : 30,
+    Array.isArray(data.items) ? (data.items as PlacedItem[]) : [],
+  )
+  rememberRev(data)
+  await refreshClass(session.classCode)
+  snapshotNow()
+  void markSeen()
+  useVillage.setState({ session, cloud: 'synced' })
+  startPolling()
+  void pollGrants()
+  void refreshSheets()
+  void pollControl()
+  return true
+}
+
+// 선생님이 "전원 다시 접속"을 눌러 새로고침된 경우: 이 기기가 아직 그 학생으로 이어져 있으면 비밀번호 없이 다시 들어간다
+export async function resume(): Promise<'in' | 'login'> {
+  const me = await whoami()
+  if (!me?.student) return 'login'
   try {
-    void syncServerClock()
-    const { data, error } = await selectMine(session.classCode, session.name, 'coins, items, quiz_correct, quiz_wrong')
-
-    if (error) {
-      useVillage.setState({ session, cloud: 'offline' })
-      startPolling()
-      return 'in'
-    }
-    if (!data) return 'login'
-
-    quizCorrect = Number(data.quiz_correct) || 0
-    quizWrong = Number(data.quiz_wrong) || 0
-    useVillage.getState().hydrateFromCloud(
-      typeof data.coins === 'number' ? data.coins : 30,
-      Array.isArray(data.items) ? (data.items as PlacedItem[]) : [],
-    )
-    rememberRev(data)
-    await refreshClass(session.classCode)
-    snapshotNow()
-    void markSeen()
-    useVillage.setState({ session, cloud: 'synced' })
-    startPolling()
-    void pollGrants()
-    void refreshSheets()
-    void pollControl()
-    return 'in'
+    return (await enter({ classCode: me.student.class, name: me.student.name })) ? 'in' : 'login'
   } catch {
-    useVillage.setState({ session, cloud: 'offline' })
-    startPolling()
-    return 'in'
+    return 'login'
   }
 }
 
+// 로그인 화면을 열 때: 이 기기에 남아 있던 학생 연결을 끊는다 (공용 기기에서 앞 사람 계정으로 들어가지 않게)
+let dropping: Promise<unknown> = Promise.resolve()
+export function dropStudentLink() {
+  dropping = ensureAuth()
+    .then(async (ok) => {
+      if (ok) await supabase.rpc('logout_role', { p_kind: 'student' })
+    })
+    .catch(() => undefined)
+}
+
 export function logout() {
-  saveLocalSession(null)
   rev = null
   stopPolling()
   resetControl()
   clearRejoinFlag()
   resetSheets()
+  dropStudentLink()
   useVillage.getState().setVisiting(null)
   useVillage.setState({ session: null, cloud: 'local', plaza: null, bossRoom: null, raidRoom: false })
+}
+
+// 서버가 이 기기를 더는 그 학생으로 보지 않으면 (선생님이 비밀번호를 초기화했거나, 반이 멈췄거나, 12시간이 지남) 로그아웃
+async function checkStillMe() {
+  const s = useVillage.getState().session
+  if (!s) return
+  const me = await whoami()
+  if (!me) return // 인터넷 문제는 그냥 넘어간다
+  if (me.student?.class === s.classCode && me.student.name === s.name) return
+  logout()
+  useVillage.getState().setNotice('다시 로그인해 주세요.\n(선생님이 비밀번호를 바꿨거나, 오래 접속해 있었어요)')
 }
 
 /* ---------- 마을 상태 밀어올리기 ---------- */
@@ -456,25 +428,10 @@ async function pollGrants() {
   const { session } = useVillage.getState()
   if (!session) return
   try {
-    // 최근 7일치 지급을 확인. 중복 적용은 consumed_by로 막는다.
-    const since = new Date(Date.now() - 7 * 86400_000).toISOString()
-    const { data, error } = await supabase
-      .from('grants')
-      .select('id, student, amount, reason, consumed_by, created_at')
-      .eq('class_code', session.classCode)
-      .gt('created_at', since)
-      .order('created_at', { ascending: true })
-    if (error || !data) return
-    for (const g of data) {
-      const forMe = g.student === '*' || g.student === session.name
-      const already = Array.isArray(g.consumed_by) && g.consumed_by.includes(session.name)
-      if (!forMe || already) continue
-      useVillage.getState().grantCoins(g.amount, g.reason || '')
-      await supabase
-        .from('grants')
-        .update({ consumed_by: [...(g.consumed_by || []), session.name] })
-        .eq('id', g.id)
-    }
+    // 나에게 온 지급을 서버가 '받음'으로 표시하면서 돌려준다 (한 번만 받는다)
+    const { data, error } = await supabase.rpc('claim_grants')
+    if (error || !Array.isArray(data)) return
+    for (const g of data as { amount: number; reason: string }[]) useVillage.getState().grantCoins(g.amount, g.reason || '')
   } catch {
     /* noop */
   }
@@ -516,6 +473,7 @@ function startPolling() {
     void markSeen()
     void checkRemote()
     void syncServerClock()
+    void checkStillMe()
   }, 45_000)
 }
 function stopPolling() {
@@ -555,29 +513,53 @@ if (typeof window !== 'undefined') {
 
 /* ================= 선생님 대시보드 ================= */
 
-export type TeacherLogin = 'ok' | 'pin' | 'network'
+export type TeacherLogin = 'ok' | 'code' | 'slow' | 'network'
 
-export async function teacherLogin(classCode: string, pin: string): Promise<TeacherLogin> {
-  const code = classCode.trim()
-  if (!code) return 'network'
+// 선생님 코드는 서버가 확인한다. 맞으면 이 기기가 그 반 선생님이 된다 (30일 동안 유지)
+export async function teacherLogin(code: string): Promise<TeacherLogin> {
+  if (!code.trim()) return 'code'
   try {
-    await ensureClass(code)
-    const { data, error } = await supabase
-      .from('classes')
-      .select('teacher_pin')
-      .eq('code', code)
-      .maybeSingle()
-    if (error) return 'network'
-    if ((data?.teacher_pin ?? '1234') !== pin) return 'pin'
-    saveLocalTeacher(code)
-    return 'ok'
+    if (!(await ensureAuth())) return 'network'
+    const { data, error } = await supabase.rpc('teacher_login', { p_code: code })
+    if (error || !data) return 'network'
+    const r = data as { ok: boolean; why?: string }
+    if (r.ok) return 'ok'
+    return r.why === 'slow' ? 'slow' : r.why === 'code' ? 'code' : 'network'
   } catch {
     return 'network'
   }
 }
 
 export function teacherLogout() {
-  saveLocalTeacher(null)
+  void supabase.rpc('logout_role', { p_kind: 'teacher' })
+}
+
+// 선생님 화면 위쪽: 반 이름 · 학생용 반 코드 · 학생 수
+export type TeacherInfo = { class: string; title: string; join: string; students: number }
+export async function teacherInfo(): Promise<TeacherInfo | null> {
+  try {
+    const { data, error } = await supabase.rpc('teacher_info')
+    if (error || !data) return null
+    return data as TeacherInfo
+  } catch {
+    return null
+  }
+}
+
+// 학생용 반 코드를 새로 만든다 (새어 나갔을 때). 이미 들어와 있는 학생은 그대로.
+export async function teacherNewJoinCode(): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.rpc('teacher_new_join_code')
+    return error || typeof data !== 'string' ? null : data
+  } catch {
+    return null
+  }
+}
+
+// 전자칠판 게시판에서 숙제를 고칠 때: 이 기기가 지금 이 반의 선생님으로 들어와 있나
+export async function isTeacherHere(classCode: string): Promise<boolean> {
+  const me = await whoami()
+  return me?.teacher?.class === classCode
 }
 
 export type DailyStatus = {
@@ -602,7 +584,6 @@ export type ClassData = {
   homework: string
   arcadeEnabled: boolean
   mission: Mission | null
-  teacherPin: string
   customQuestions: Question[]
   students: StudentRow[]
 }
@@ -612,7 +593,7 @@ export async function teacherFetch(classCode: string): Promise<ClassData | null>
     const [{ data: cls }, { data: vs }] = await Promise.all([
       supabase
         .from('classes')
-        .select('homework, arcade_enabled, mission, teacher_pin')
+        .select('homework, arcade_enabled, mission')
         .eq('code', classCode)
         .maybeSingle(),
       supabase
@@ -656,7 +637,6 @@ export async function teacherFetch(classCode: string): Promise<ClassData | null>
     return {
       homework: cls.homework ?? '',
       arcadeEnabled: cls.arcade_enabled !== false,
-      teacherPin: cls.teacher_pin ?? '1234',
       mission:
         m && typeof m.text === 'string' && m.text
           ? { text: m.text, reward: typeof m.reward === 'number' ? m.reward : 0, done: Array.isArray(m.done) ? m.done : [] }
@@ -742,76 +722,19 @@ export async function teacherToggleArcade(classCode: string, enabled: boolean) {
   await supabase.from('classes').update({ arcade_enabled: enabled }).eq('code', classCode)
 }
 
-/* ---------- 선생님 비밀번호 · 학생 계정 관리 ---------- */
-
-export type PinChange = 'ok' | 'wrong' | 'weak' | 'network'
-
-// 선생님 비밀번호 바꾸기 (지금 비밀번호를 다시 확인한다)
-export async function teacherChangePin(classCode: string, current: string, next: string): Promise<PinChange> {
-  const n = next.trim()
-  if (n.length < 4 || n === '1234' || n === current.trim()) return 'weak'
-  try {
-    const { data, error } = await supabase.from('classes').select('teacher_pin').eq('code', classCode).maybeSingle()
-    if (error || !data) return 'network'
-    if ((data.teacher_pin ?? '1234') !== current.trim()) return 'wrong'
-    const { error: e2 } = await supabase
-      .from('classes')
-      .update({ teacher_pin: n, updated_at: new Date().toISOString() })
-      .eq('code', classCode)
-    return e2 ? 'network' : 'ok'
-  } catch {
-    return 'network'
-  }
-}
-
-// 이름이 적혀 있는 목록(최근 엽전 지급의 "받은 사람", 공동 미션의 "완료한 사람")에서 이름을 바꾸거나(to) 지운다(null)
-async function replaceNameInLists(classCode: string, from: string, to: string | null) {
-  const since = new Date(Date.now() - 8 * 86400_000).toISOString()
-  const { data: gs } = await supabase.from('grants').select('id, consumed_by').eq('class_code', classCode).gt('created_at', since)
-  for (const g of gs ?? []) {
-    const list = Array.isArray(g.consumed_by) ? (g.consumed_by as string[]) : []
-    if (!list.includes(from)) continue
-    const next = to ? list.map((n) => (n === from ? to : n)) : list.filter((n) => n !== from)
-    await supabase.from('grants').update({ consumed_by: next }).eq('id', g.id)
-  }
-  const { data: c } = await supabase.from('classes').select('mission').eq('code', classCode).maybeSingle()
-  const m = c?.mission as { done?: string[] } | null | undefined
-  if (m && Array.isArray(m.done) && m.done.includes(from)) {
-    const done = to ? m.done.map((n) => (n === from ? to : n)) : m.done.filter((n) => n !== from)
-    await supabase.from('classes').update({ mission: { ...m, done } }).eq('code', classCode)
-  }
-}
+/* ---------- 학생 계정 관리 (서버 함수 — 그 반 선생님만) ---------- */
 
 export type RenameResult = 'ok' | 'invalid' | 'exists' | 'missing' | 'network'
+const RENAME_OK: string[] = ['ok', 'invalid', 'exists', 'missing']
 
-// 학생 닉네임 바꾸기: 마을·오목 기록·탑 순위·학습지 제출·엽전 지급 기록의 이름을 모두 새 이름으로
-export async function teacherRenameStudent(classCode: string, oldName: string, newName: string): Promise<RenameResult> {
-  return renameAccount(classCode, oldName, newName)
-}
-
-async function renameAccount(classCode: string, oldName: string, newName: string): Promise<RenameResult> {
+// 학생 닉네임 바꾸기: 마을·오목 기록·탑 순위·학습지 제출·엽전 지급·미션 기록의 이름을 서버가 한 번에 바꾼다
+export async function teacherRenameStudent(_classCode: string, oldName: string, newName: string): Promise<RenameResult> {
   const to = newName.trim()
   if (!to || to.length > 12 || to === '*' || to === oldName || /[\r\n]/.test(to)) return 'invalid'
   try {
-    const { data: dup } = await supabase.from('villages').select('name').eq('class_code', classCode).eq('name', to).maybeSingle()
-    if (dup) return 'exists'
-    const { data, error } = await supabase
-      .from('villages')
-      .update({ name: to })
-      .eq('class_code', classCode)
-      .eq('name', oldName)
-      .select('name')
+    const { data, error } = await supabase.rpc('teacher_rename_student', { p_old: oldName, p_new: to })
     if (error) return 'network'
-    if (!data || data.length === 0) return 'missing'
-    // 계정 이름은 이미 바뀌었으니, 나머지 기록은 일부 실패해도 계속 진행
-    await Promise.allSettled([
-      supabase.from('omok_stats').update({ student: to }).eq('class_code', classCode).eq('student', oldName),
-      supabase.from('tower_stats').update({ student: to }).eq('class_code', classCode).eq('student', oldName),
-      supabase.from('submissions').update({ student: to }).eq('class_code', classCode).eq('student', oldName),
-      supabase.from('grants').update({ student: to }).eq('class_code', classCode).eq('student', oldName),
-      replaceNameInLists(classCode, oldName, to),
-    ])
-    return 'ok'
+    return RENAME_OK.includes(String(data)) ? (data as RenameResult) : 'network'
   } catch {
     return 'network'
   }
@@ -837,44 +760,114 @@ export async function renameSelf(newName: string): Promise<SelfRenameResult> {
   const to = newName.trim()
   if (RESERVED_NAMES.includes(to)) return 'reserved'
   if (nextNameChangeAt()) return 'cooldown'
-  const r = await renameAccount(s.classCode, s.name, to)
+  if (!to || to.length > 12 || to === '*' || to === s.name || /[\r\n]/.test(to)) return 'invalid'
+  let r: SelfRenameResult
+  try {
+    const { data, error } = await supabase.rpc('rename_self', { p_new: to })
+    if (error) return 'network'
+    r = ([...RENAME_OK, 'cooldown', 'reserved'].includes(String(data)) ? data : 'network') as SelfRenameResult
+  } catch {
+    return 'network'
+  }
   if (r !== 'ok') return r
   // 서버의 이름이 바뀌었으니 이 기기의 로그인 정보도 새 이름으로 (실시간 방에는 새 이름으로 다시 들어간다)
-  const session: Session = { classCode: s.classCode, name: to }
-  saveLocalSession(session)
-  useVillage.getState().setSession(session)
+  const prev = loadPrefill()
+  if (prev) savePrefill({ join: prev.join, name: to })
+  useVillage.getState().setSession({ classCode: s.classCode, name: to })
   useVillage.getState().markNameChanged()
   return 'ok'
 }
 
 // 학생 계정 삭제: 마을과 그 학생의 오목 기록·학습지 제출·개인 지급 기록까지 모두 지운다 (되돌릴 수 없음)
-export async function teacherDeleteStudent(classCode: string, name: string): Promise<boolean> {
+export async function teacherDeleteStudent(_classCode: string, name: string): Promise<boolean> {
   try {
-    const { error } = await supabase.from('villages').delete().eq('class_code', classCode).eq('name', name)
-    if (error) return false
-    await Promise.allSettled([
-      supabase.from('omok_stats').delete().eq('class_code', classCode).eq('student', name),
-      supabase.from('tower_stats').delete().eq('class_code', classCode).eq('student', name),
-      supabase.from('submissions').delete().eq('class_code', classCode).eq('student', name),
-      supabase.from('grants').delete().eq('class_code', classCode).eq('student', name),
-      replaceNameInLists(classCode, name, null),
-    ])
-    return true
+    const { data, error } = await supabase.rpc('teacher_delete_student', { p_name: name })
+    return !error && data === true
   } catch {
     return false
   }
 }
 
-// 학생 비밀번호를 비운다 → 그 학생이 다음에 로그인할 때 입력한 번호가 새 비밀번호가 된다
-export async function teacherResetPin(classCode: string, student: string): Promise<boolean> {
+// 학생 비밀번호를 비운다 → 그 학생이 다음에 로그인할 때 입력한 번호가 새 비밀번호가 된다 (들어와 있던 기기는 나가진다)
+export async function teacherResetPin(_classCode: string, student: string): Promise<boolean> {
   try {
-    const { data, error } = await supabase
-      .from('villages')
-      .update({ pin: '' })
-      .eq('class_code', classCode)
-      .eq('name', student)
-      .select('name')
-    return !error && !!data && data.length > 0
+    const { data, error } = await supabase.rpc('teacher_reset_pin', { p_name: student })
+    return !error && data === true
+  } catch {
+    return false
+  }
+}
+
+/* ================= 관리자 (반 만들기 · 코드 발급) ================= */
+
+export type AdminClass = {
+  code: string
+  title: string
+  join_code: string
+  active: boolean
+  students: number
+  last_seen: string | null
+  created_at: string
+}
+export type NewClass = { class: string; title: string; join: string; teacher: string }
+
+export async function adminLogin(code: string): Promise<'ok' | 'code' | 'slow' | 'network'> {
+  if (!code.trim()) return 'code'
+  try {
+    if (!(await ensureAuth())) return 'network'
+    const { data, error } = await supabase.rpc('admin_login', { p_code: code })
+    if (error || !data) return 'network'
+    const r = data as { ok: boolean; why?: string }
+    return r.ok ? 'ok' : r.why === 'slow' ? 'slow' : r.why === 'code' ? 'code' : 'network'
+  } catch {
+    return 'network'
+  }
+}
+
+export function adminLogout() {
+  void supabase.rpc('logout_role', { p_kind: 'admin' })
+}
+
+export async function adminList(): Promise<AdminClass[] | null> {
+  try {
+    const { data, error } = await supabase.rpc('admin_list_classes')
+    return error || !Array.isArray(data) ? null : (data as AdminClass[])
+  } catch {
+    return null
+  }
+}
+
+export async function adminCreate(title: string): Promise<NewClass | null> {
+  try {
+    const { data, error } = await supabase.rpc('admin_create_class', { p_title: title })
+    return error || !data ? null : (data as NewClass)
+  } catch {
+    return null
+  }
+}
+
+export async function adminReissue(classCode: string, what: 'join' | 'teacher'): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.rpc('admin_reissue', { p_class: classCode, p_what: what })
+    return error || typeof data !== 'string' ? null : data
+  } catch {
+    return null
+  }
+}
+
+export async function adminSetActive(classCode: string, active: boolean): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('admin_set_active', { p_class: classCode, p_active: active })
+    return !error && data === true
+  } catch {
+    return false
+  }
+}
+
+export async function adminSetTitle(classCode: string, title: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('admin_set_title', { p_class: classCode, p_title: title })
+    return !error && data === true
   } catch {
     return false
   }

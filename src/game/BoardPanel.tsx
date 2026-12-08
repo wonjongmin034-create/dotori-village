@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { TEACHER_PIN } from './config'
+import { isTeacherHere } from './cloud'
 import { lunchFor, noSchoolReason, dateKey, dateLabel } from './lunch'
 import { useVillage } from './store'
 import { SheetViewer } from './SheetViewer'
@@ -51,11 +51,10 @@ export function BoardPanel() {
     )
   }
 
-  const startEdit = () => {
-    const pin = window.prompt('선생님 비밀번호 (4자리)')
-    if (pin === null) return
-    if (pin !== TEACHER_PIN) {
-      flash('비밀번호가 달라요')
+  // 숙제 고치기는 이 기기가 이 반 선생님으로 들어와 있을 때만 (선생님 대시보드에 선생님 코드로 한 번 들어오면 30일 유지)
+  const startEdit = async () => {
+    if (!session || !(await isTeacherHere(session.classCode))) {
+      flash('숙제는 선생님만 고칠 수 있어요. 이 기기에서 선생님 화면에 한 번 들어온 뒤 다시 해 주세요')
       return
     }
     setDraft(homework)

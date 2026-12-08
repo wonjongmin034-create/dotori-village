@@ -1,7 +1,30 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { InstallGuide } from './InstallGuide'
-import { login, resume, teacherLogin, loadLocalSession, loadLocalTeacher } from './cloud'
+import { login, resume, teacherLogin, loadPrefill, dropStudentLink, whoami, type LoginResult } from './cloud'
 import { peekRejoinFlag } from './classControl'
+
+const studentError = (r: Extract<LoginResult, { ok: false }>): string => {
+  switch (r.error) {
+    case 'class':
+      return '반 코드가 맞지 않아요. 선생님께 받은 코드를 다시 확인해 주세요.'
+    case 'pin':
+      return r.left && r.left <= 3
+        ? `비밀번호가 달라요. ${r.left}번 더 틀리면 5분 동안 잠겨요.`
+        : '비밀번호가 달라요.'
+    case 'locked':
+      return `비밀번호를 여러 번 틀려서 잠겼어요. ${Math.max(1, Math.ceil((r.wait ?? 300) / 60))}분 뒤에 다시 해 보세요.`
+    case 'slow':
+      return '너무 여러 번 틀렸어요. 10분 뒤에 다시 해 보세요.'
+    case 'name':
+      return '이름은 1~12글자로 써 주세요.'
+    case 'reserved':
+      return '그 이름은 쓸 수 없어요.'
+    case 'full':
+      return '이 반은 학생 수가 꽉 찼어요. 선생님께 말씀드려 주세요.'
+    default:
+      return '연결이 안 돼요. 인터넷을 확인하고 다시 시도해 주세요.'
+  }
+}
 
 export function Login({
   onStudent,
@@ -11,25 +34,30 @@ export function Login({
   onTeacher: () => void
 }) {
   const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '')
-  const savedS = loadLocalSession()
-  const savedT = loadLocalTeacher()
-  const [tab, setTab] = useState<'student' | 'teacher'>(
-    params.has('teacher') || (!savedS && !!savedT) ? 'teacher' : 'student',
-  )
-  const [code, setCode] = useState(params.get('class') ?? savedS?.classCode ?? savedT ?? '')
-  const [name, setName] = useState(savedS?.name ?? '')
+  const saved = loadPrefill()
+  const [tab, setTab] = useState<'student' | 'teacher'>(params.has('teacher') ? 'teacher' : 'student')
+  const [join, setJoin] = useState(params.get('class') ?? saved?.join ?? '')
+  const [name, setName] = useState(saved?.name ?? '')
   const [pin, setPin] = useState('')
+  const [tcode, setTcode] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [teacherHere, setTeacherHere] = useState<string | null>(null) // 이 기기가 이미 선생님으로 들어와 있으면 반 이름
 
-  // 선생님이 "전원 다시 접속"을 눌러 새로고침된 경우: 같은 기기·같은 이름이면 비밀번호 없이 바로 다시 들어간다
-  // (표시는 resume() 이 끝난 뒤 cloud.ts 가 지운다)
   useEffect(() => {
-    const s = peekRejoinFlag() ? loadLocalSession() : null
-    if (!s) return
     let dead = false
-    void resume(s).then((r) => {
-      if (!dead && r === 'in') onStudent()
+    if (peekRejoinFlag()) {
+      // 선생님이 "전원 다시 접속"을 눌러 새로고침된 경우: 이 기기가 아직 그 학생이면 비밀번호 없이 바로 다시 들어간다
+      // (표시는 resume() 이 끝난 뒤 cloud.ts 가 지운다)
+      void resume().then((r) => {
+        if (!dead && r === 'in') onStudent()
+      })
+    } else {
+      // 로그인 화면이 열렸다 = 새로 들어올 사람. 이 기기에 남아 있던 학생 연결은 끊는다 (공용 기기)
+      dropStudentLink()
+    }
+    void whoami().then((me) => {
+      if (!dead && me?.teacher) setTeacherHere(me.teacher.title || '우리 반')
     })
     return () => {
       dead = true
@@ -40,17 +68,16 @@ export function Login({
   const submitStudent = async (e: FormEvent) => {
     e.preventDefault()
     if (busy) return
+    if (!/^\d{4}$/.test(pin)) {
+      setErr('비밀번호는 숫자 4자리예요.')
+      return
+    }
     setBusy(true)
     setErr('')
-    const r = await login(code, name, pin)
+    const r = await login(join, name, pin)
     setBusy(false)
     if (r.ok) onStudent()
-    else
-      setErr(
-        r.error === 'pin'
-          ? '비밀번호가 달라요'
-          : '연결이 안 돼요. 인터넷을 확인하고 다시 시도해 주세요.',
-      )
+    else setErr(studentError(r))
   }
 
   const submitTeacher = async (e: FormEvent) => {
@@ -58,10 +85,17 @@ export function Login({
     if (busy) return
     setBusy(true)
     setErr('')
-    const r = await teacherLogin(code, pin)
+    const r = await teacherLogin(tcode)
     setBusy(false)
     if (r === 'ok') onTeacher()
-    else setErr(r === 'pin' ? '선생님 비밀번호가 달라요' : '연결이 안 돼요. 다시 시도해 주세요.')
+    else
+      setErr(
+        r === 'code'
+          ? '선생님 코드가 맞지 않아요.'
+          : r === 'slow'
+            ? '너무 여러 번 틀렸어요. 10분 뒤에 다시 해 보세요.'
+            : '연결이 안 돼요. 다시 시도해 주세요.',
+      )
   }
 
   return (
@@ -98,11 +132,12 @@ export function Login({
             <label>
               반 코드
               <input
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="예: 5-3"
+                value={join}
+                onChange={(e) => setJoin(e.target.value.toUpperCase())}
+                placeholder="선생님께 받은 코드 (예: K7Q-M4P)"
                 autoComplete="off"
-                autoCapitalize="off"
+                autoCapitalize="characters"
+                spellCheck={false}
                 required
               />
             </label>
@@ -113,6 +148,7 @@ export function Login({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="이름"
                 autoComplete="off"
+                maxLength={12}
                 required
               />
             </label>
@@ -123,6 +159,7 @@ export function Login({
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 inputMode="numeric"
                 placeholder="0000"
+                required
               />
             </label>
             {err && <p className="login-err">{err}</p>}
@@ -138,24 +175,20 @@ export function Login({
           </form>
         ) : (
           <form onSubmit={submitTeacher}>
+            {teacherHere && (
+              <button type="button" className="login-guest" onClick={onTeacher}>
+                ✅ {teacherHere} 대시보드 열기 (이 기기에 들어와 있어요)
+              </button>
+            )}
             <label>
-              반 코드
+              선생님 코드
               <input
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="예: 5-3"
+                value={tcode}
+                onChange={(e) => setTcode(e.target.value.toUpperCase())}
+                placeholder="예: 4KD7-QX2M-9TPA"
                 autoComplete="off"
-                autoCapitalize="off"
-                required
-              />
-            </label>
-            <label>
-              선생님 비밀번호
-              <input
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-                placeholder="선생님 비밀번호"
-                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
               />
             </label>
             {err && <p className="login-err">{err}</p>}
@@ -163,7 +196,7 @@ export function Login({
               {busy ? '여는 중…' : '대시보드 열기'}
             </button>
             <p className="login-hint">
-              반 코드가 처음이면 새로 만들어져요. 비밀번호는 대시보드에서 바꿀 수 있어요.
+              선생님 코드는 반을 만들 때 받은 긴 코드예요. 한 번 들어오면 이 기기에서는 30일 동안 다시 묻지 않아요.
             </p>
           </form>
         )}

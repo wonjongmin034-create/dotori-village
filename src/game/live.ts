@@ -248,7 +248,8 @@ function join(owner: string, key: string, me: string) {
 
 function open(owner: string, key: string, me: string) {
   const ch = supabase.channel(key, {
-    config: { broadcast: { self: false }, presence: { key: me } },
+    // 비공개 채널: 서버 보안 규칙이 '같은 반 학생'만 들여보낸다 (supabase/secure)
+    config: { private: true, broadcast: { self: false }, presence: { key: me } },
   })
   channel = ch
 

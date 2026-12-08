@@ -50,9 +50,8 @@ import { CATALOG, type Category } from './game/catalog'
 import { useVillage } from './game/store'
 import { Login } from './game/Login'
 import { TeacherDashboard } from './game/TeacherDashboard'
-import { loadLocalTeacher, logout } from './game/cloud'
-import { CodeGate } from './game/CodeGate'
-import { checkStoredCode, forgetCode } from './game/appcode'
+import { whoami, logout } from './game/cloud'
+import { AdminPanel } from './game/AdminPanel'
 
 // 밭·우리는 '🌾 농장' 창으로 옮겨서, 마을 꾸미기에는 장식만 남았다
 const CATS: { id: Category; label: string }[] = [{ id: 'decor', label: '꾸미기' }]
@@ -65,7 +64,7 @@ export default function App() {
       window.matchMedia('(pointer: coarse)').matches,
   )
   const [cat, setCat] = useState<Category>('decor')
-  const [gate, setGate] = useState<'checking' | 'code' | 'login' | 'in' | 'teacher'>('checking')
+  const [gate, setGate] = useState<'checking' | 'login' | 'in' | 'teacher' | 'admin'>('checking')
   const [teacherCode, setTeacherCode] = useState<string | null>(null)
 
   const pointers = useRef(new Map<number, { x: number; y: number }>())
@@ -134,18 +133,33 @@ export default function App() {
       params.delete('logout')
       history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : ''))
     }
-    if (params.has('lock')) {
-      forgetCode() // ?lock → 이 기기의 입장 코드를 잊게 한다
-      params.delete('lock')
-      history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : ''))
-    }
-    // 입장 코드부터 확인한 뒤, 매번 로그인 화면을 띄운다 (공용 기기 안전). 반 코드·이름은 Login에서 미리 채워짐.
-    let dead = false
-    void checkStoredCode().then((r) => !dead && setGate(r === 'ok' ? 'login' : 'code'))
-    return () => {
-      dead = true
-    }
+    // 매번 로그인 화면을 띄운다 (공용 기기 안전). 반 코드·이름은 Login에서 미리 채워짐.
+    // ?admin → 관리자 화면 (반 만들기 · 코드 발급)
+    setGate(params.has('admin') ? 'admin' : 'login')
   }, [])
+
+  // 들어와 있다가 서버가 로그아웃시키면(비밀번호 초기화 · 12시간 · 반 멈춤) 로그인 화면으로
+  const wasIn = useRef(false)
+  useEffect(() => {
+    if (gate !== 'in') {
+      wasIn.current = false
+      return
+    }
+    if (session) wasIn.current = true
+    else if (wasIn.current) {
+      wasIn.current = false
+      setGate('login')
+    }
+  }, [gate, session])
+
+  const openTeacher = () => {
+    void whoami().then((me) => {
+      if (me?.teacher) {
+        setTeacherCode(me.teacher.class)
+        setGate('teacher')
+      }
+    })
+  }
 
   const onPointerDown = (e: ReactPointerEvent) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -192,17 +206,14 @@ export default function App() {
       </div>
     )
   }
-  if (gate === 'code') {
-    return <CodeGate onOpen={() => setGate('login')} />
+  if (gate === 'admin') {
+    return <AdminPanel onExit={() => setGate('login')} />
   }
   if (gate === 'login') {
     return (
       <Login
         onStudent={() => setGate('in')}
-        onTeacher={() => {
-          setTeacherCode(loadLocalTeacher())
-          setGate('teacher')
-        }}
+        onTeacher={openTeacher}
       />
     )
   }
