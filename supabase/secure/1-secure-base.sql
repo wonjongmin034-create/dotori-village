@@ -219,7 +219,7 @@ $$;
 
 create or replace function public._hash(t text) returns text
 language sql immutable set search_path = public, extensions as $$
-  select encode(extensions.digest(public._norm(t), 'sha256'), 'hex')
+  select encode(digest(public._norm(t), 'sha256'), 'hex')
 $$;
 
 -- 헷갈리는 글자(0 O 1 I)를 뺀 32글자로 무작위 코드
@@ -227,7 +227,7 @@ create or replace function public._rand_code(n int) returns text
 language plpgsql volatile set search_path = public, extensions as $$
 declare
   a text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  b bytea := extensions.gen_random_bytes(n);
+  b bytea := gen_random_bytes(n);
   s text := '';
 begin
   for i in 0 .. n - 1 loop
@@ -358,9 +358,9 @@ begin
     end if;
     if sk.pin_hash is null then
       -- 선생님이 초기화한 계정: 지금 넣은 번호가 새 비밀번호
-      update student_keys set pin_hash = extensions.crypt(p_pin, extensions.gen_salt('bf', 8)), fails = 0, locked_until = null
+      update student_keys set pin_hash = crypt(p_pin, gen_salt('bf', 8)), fails = 0, locked_until = null
        where village_id = v.id;
-    elsif extensions.crypt(p_pin, sk.pin_hash) <> sk.pin_hash then
+    elsif crypt(p_pin, sk.pin_hash) <> sk.pin_hash then
       f := (case when sk.locked_until is not null then 0 else sk.fails end) + 1;  -- 잠금이 풀렸으면 다시 0부터
       update student_keys
          set fails = case when f >= 5 then 0 else f end,
@@ -381,7 +381,7 @@ begin
       on conflict (class_code, name) do nothing
       returning * into v;
     if v.id is null then return jsonb_build_object('ok', false, 'why', 'retry'); end if;
-    insert into student_keys (village_id, pin_hash) values (v.id, extensions.crypt(p_pin, extensions.gen_salt('bf', 8)));
+    insert into student_keys (village_id, pin_hash) values (v.id, crypt(p_pin, gen_salt('bf', 8)));
     made := true;
   end if;
 
@@ -419,7 +419,7 @@ declare
 begin
   if me is null then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
   if public._throttled(me) then return jsonb_build_object('ok', false, 'why', 'slow'); end if;
-  if h is null or extensions.crypt(btrim(coalesce(p_code, '')), h) <> h then
+  if h is null or crypt(btrim(coalesce(p_code, '')), h) <> h then
     perform public._fail(me);
     return jsonb_build_object('ok', false, 'why', 'code');
   end if;
@@ -441,7 +441,7 @@ begin
   if char_length(btrim(coalesce(p_code, ''))) < 12 then
     raise exception '관리자 코드는 12글자 이상으로 정해 주세요';
   end if;
-  insert into app_config (key, value) values ('admin_hash', extensions.crypt(btrim(p_code), extensions.gen_salt('bf', 10)))
+  insert into app_config (key, value) values ('admin_hash', crypt(btrim(p_code), gen_salt('bf', 10)))
     on conflict (key) do update set value = excluded.value;
   delete from members where kind = 'admin';   -- 예전 코드로 들어와 있던 기기는 다시 들어와야 한다
   return '관리자 코드를 정했어요';
