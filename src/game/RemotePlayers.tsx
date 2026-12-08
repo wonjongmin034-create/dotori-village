@@ -1,4 +1,4 @@
-import { jobIcon } from './jobs'
+import { jobIcon, job2Label } from './jobs'
 import { useEffect, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
@@ -208,8 +208,10 @@ function RemoteFigure({ name, simple }: { name: string; simple: boolean }) {
             const t = titleOf(Math.round(Number(peer?.avatar.tt) || 0))
             const r = raidTitleOf(Math.round(Number(peer?.avatar.rt) || 0))
             const dm = Number(peer?.avatar.dt) === 1
+            const j2 = peer?.avatar.j2 ? job2Label(peer.avatar.jb) : null
             return (
               <>
+                {j2 && <i className="tt j2-tt">{j2}</i>}
                 {dm && <i className="tt hall-tt">신령산 수호자</i>}
                 {r && (
                   <i className="tt" style={{ background: r.color }}>
@@ -225,7 +227,7 @@ function RemoteFigure({ name, simple }: { name: string; simple: boolean }) {
             )
           })()}
           {peer?.avatar.rm ? '👑 ' : ''}
-          {jobIcon(peer?.avatar.jb)}
+          {jobIcon(peer?.avatar.jb, peer?.avatar.j2)}
           {name}
         </div>
       </Html>

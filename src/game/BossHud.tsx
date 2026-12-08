@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { skillStyle } from './JobAura'
-import { JOB_MAP, jobIcon, jobOf } from './jobs'
+import { JOB_MAP, JOBS2, jobIcon, jobOf, skillName } from './jobs'
 import { useVillage, bossLeftOf } from './store'
 import {
   answer,
@@ -159,8 +159,8 @@ function QuestionSheet({ game, name }: { game: BossGame; name: string }) {
               .filter((m) => jobOf(m.jb))
               .map((m) => (
                 <i key={m.n} className="dim">
-                  {jobIcon(m.jb)}
-                  {m.n}: {JOB_MAP[jobOf(m.jb)!].skill} — {JOB_MAP[jobOf(m.jb)!].boss}
+                  {jobIcon(m.jb, m.j2)}
+                  {m.n}: {skillName(jobOf(m.jb)!, m.j2)} — {m.j2 ? JOBS2[jobOf(m.jb)!].boss : JOB_MAP[jobOf(m.jb)!].boss}
                 </i>
               ))}
           </span>
@@ -388,7 +388,7 @@ function QuestionSheet({ game, name }: { game: BossGame; name: string }) {
         <div className="boss-wait">
           {game.members.map((m) => (
             <span key={m.n} className={(game.done ?? []).includes(m.n) ? 'done' : ''}>
-              {(game.done ?? []).includes(m.n) ? '✅' : '✏️'} {jobIcon(m.jb)}
+              {(game.done ?? []).includes(m.n) ? '✅' : '✏️'} {jobIcon(m.jb, m.j2)}
               {m.n}
             </span>
           ))}
@@ -421,7 +421,7 @@ function Lobby({ room }: { room: number }) {
         {roster.map((m) => (
           <li key={m.n} className={m.n === name ? 'me' : ''}>
             {m.n === host ? '👑 ' : ''}
-            {jobIcon(m.jb)}
+            {jobIcon(m.jb, m.j2)}
             {m.n}
             {m.n === name ? ' (나)' : ''}
             <small> ⭐{m.cl}/{STAGES.length} · 🎟️{m.tl}/{BOSS_DAILY}</small>

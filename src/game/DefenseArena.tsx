@@ -7,9 +7,9 @@ import { toonGradient } from './toon'
 import { Baked } from './Baked'
 import { Water } from './Water'
 import { DefEffects, pushBoom, pushHeal, pushShot } from './defFx'
-import { HEAL_R, JOB_TIER, MAX_TOWER_TIER, SHIELD_R, TREE_HP, distToLanes, lanePos, mapOf, rangeOf, type DefMap, type Lane, type MonKind, type TowerKind } from './defData'
+import { DESCEND_TIER, HEAL_R, JOB_TIER, LEGEND_TIER, SHIELD_R, TREE_HP, distToLanes, lanePos, mapOf, rangeOf, type DefMap, type Lane, type MonKind, type TowerKind } from './defData'
 import { claimBox, useDef, type MonRow, type TowerRow } from './defState'
-import { BeastAltar, BeastMount } from './beastModels'
+import { BeastAltar, DescendAura, BeastMount } from './beastModels'
 import { AcornTree, BuildPad, HealAura, MeetMark, Mist, MonModel, SkyCloud, MoleMound, MonsterDen, SealTag, ShieldAura, SpecMark, TowerModel, KIND_COLOR, type MonAnim, type TowerAnim } from './defModels'
 
 // 수비대 3D 장면 — 바다 위의 섬 · 돌길 · 빈 터 · 큰 신령나무 · 몬스터 굴 · 탑 · 몬스터 · 공격 연출
@@ -558,17 +558,18 @@ function Tower({ row, members, selected, map }: { row: TowerRow; members: string
   return (
     <group position={[x, 0, z]}>
       <group ref={g}>
-        {tier >= MAX_TOWER_TIER ? (
+        {tier >= LEGEND_TIER ? (
           <>
-            {/* 6단계 전설: 탑 대신 제단 위의 수호 신수 */}
+            {/* 6단계 전설: 탑 대신 제단 위의 수호 신수 · 7단계 신수 강림: 더 크게 + 금빛 빛기둥 */}
             <BeastAltar color={KIND_COLOR[kind]} />
-            <BeastMount kind={kind} age={2} anim={anim} position={[0, 0.42, 0]} scale={1.05} />
+            <BeastMount kind={kind} age={2} anim={anim} position={[0, 0.42, 0]} scale={tier >= DESCEND_TIER ? 1.3 : 1.05} />
+            {tier >= DESCEND_TIER && <DescendAura color={KIND_COLOR[kind]} />}
           </>
         ) : (
           <TowerModel kind={kind} tier={tier} br={br} anim={anim} />
         )}
         {/* 4단계 새끼 신수 · 5단계(각성) 자란 신수가 탑 곁에 */}
-        {tier >= JOB_TIER && tier < MAX_TOWER_TIER && <BeastMount kind={kind} age={tier >= 5 ? 1 : 0} anim={anim} position={[0.92, 0, 0.7]} scale={tier >= 5 ? 0.5 : 0.31} />}
+        {tier >= JOB_TIER && tier < LEGEND_TIER && <BeastMount kind={kind} age={tier >= 5 ? 1 : 0} anim={anim} position={[0.92, 0, 0.7]} scale={tier >= 5 ? 0.5 : 0.31} />}
       </group>
       {/* 누르기 쉽게: 보이지 않는 큰 기둥 */}
       <mesh position={[0, 1.2, 0]} onClick={onClick}>
@@ -597,7 +598,7 @@ function Tower({ row, members, selected, map }: { row: TowerRow; members: string
         <ringGeometry args={[0.98, selected ? 1.18 : 1.06, 32]} />
         <meshBasicMaterial color={selected ? '#ffd23c' : spec ? KIND_COLOR[kind] : color} transparent opacity={selected ? 1 : 0.55} depthWrite={false} />
       </mesh>
-      {spec && tier < MAX_TOWER_TIER ? <SpecMark color={KIND_COLOR[kind]} top={(kind === 'staff' ? 3.0 : kind === 'bow' ? 2.9 : 2.3) * (1.12 + tier * 0.06)} /> : null}
+      {spec && tier < LEGEND_TIER ? <SpecMark color={KIND_COLOR[kind]} top={(kind === 'staff' ? 3.0 : kind === 'bow' ? 2.9 : 2.3) * (1.12 + tier * 0.06)} /> : null}
       {selected && <RangeCircle r={rangeOf(kind, tier, br)} color={KIND_COLOR[kind]} />}
       {perfect ? (
         <mesh position={[0.72, 0.3, 0.6]}>

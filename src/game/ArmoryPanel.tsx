@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { useVillage } from './store'
+import { useVillage, defOf, defReachedOf, streakOf } from './store'
 import { PreviewCharacter } from './WardrobePanel'
 import { sfxBig, sfxSuccess } from './sfx'
 import {
@@ -15,11 +15,22 @@ import {
   totalCostToMax,
   type WeaponFamily,
 } from './weapons'
-import { JOBS, JOB_MAP, jobChecks, jobLabel } from './jobs'
+import { JOBS, JOBS2, JOB_MAP, euro, jobChecks, job2Checks, jobLabel, skillName, wa } from './jobs'
+import { DESCEND_TIER } from './defData'
 import { JOB_COLOR } from './JobAura'
 
 // 무기고: 가진 무기를 고르고, 엽전을 써서 한 단계씩 진화시킨다.
 // 처음에는 검으로 시작하고, 조건을 채우면 1차 전직으로 직업 무기를 얻는다 (jobs.ts).
+
+// 2차 전직 조건 (수호전 단계 · 집 단계 · 오늘의 학습 연속 만점)
+function useJob2Checks() {
+  const items = useVillage((s) => s.items)
+  const extra = useVillage((s) => s.classQuestions)
+  return useMemo(() => {
+    const houseLv = items.find((i) => i.type === 'house')?.level ?? 1
+    return job2Checks(defReachedOf(defOf(items)), houseLv, streakOf(items, extra))
+  }, [items, extra])
+}
 
 export function ArmoryButton({ className = '' }: { className?: string }) {
   const open = useVillage((s) => s.openArmory)
@@ -40,8 +51,18 @@ export function JobButton() {
   const bossCleared = useVillage((s) => s.bossCleared)
   const petSt = useVillage((s) => s.pet?.st ?? 0)
   const houseLv = useVillage((s) => s.items.find((i) => i.type === 'house')?.level ?? 1)
+  const checks2 = useJob2Checks()
+  if (job && !job.j2) {
+    const done2 = checks2.filter((c) => c.ok).length
+    const ready2 = done2 === checks2.length
+    return (
+      <button type="button" className={`job-btn${ready2 ? ' ready j2' : ''}`} onClick={() => open(true)}>
+        {ready2 ? '🌟 2차 전직할 수 있어요!' : `${JOB_MAP[job.f].emoji} ${JOB_MAP[job.f].label} · 🌟 2차 전직 ${done2}/${checks2.length}`}
+      </button>
+    )
+  }
   if (job) {
-    const j = JOB_MAP[job.f]
+    const j = job.j2 ? { emoji: JOBS2[job.f].emoji, label: JOBS2[job.f].label } : JOB_MAP[job.f]
     const c = JOB_COLOR[job.f]
     return (
       <button
@@ -75,6 +96,10 @@ export function ArmoryPanel() {
   const equip = useVillage((s) => s.equipWeapon)
   const evolve = useVillage((s) => s.evolveWeapon)
   const chooseJob = useVillage((s) => s.chooseJob)
+  const chooseJob2 = useVillage((s) => s.chooseJob2)
+  const checks2 = useJob2Checks()
+  const [job2View, setJob2View] = useState(false) // 2차 전직 화면
+  const [pick2, setPick2] = useState(false) // 2차 전직 확인 단계
   const job = useVillage((s) => s.job)
   const bossCleared = useVillage((s) => s.bossCleared)
   const petSt = useVillage((s) => s.pet?.st ?? 0)
@@ -85,7 +110,7 @@ export function ArmoryPanel() {
   const [pickJob, setPickJob] = useState<WeaponFamily | null>(null) // 고르려는 직업 (확인 단계)
   const [peek, setPeek] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  const [flash, setFlash] = useState<{ name: string; tier: number; job?: boolean } | null>(null)
+  const [flash, setFlash] = useState<{ name: string; tier: number; job?: boolean; j2?: boolean } | null>(null)
 
   // 처음 열 때는 지금 들고 있는 무기 종류를 보여 준다
   useEffect(() => {
@@ -95,7 +120,9 @@ export function ArmoryPanel() {
     setPeek(false)
     setConfirm(false)
     setJobView(isOpen && openJob && !job)
+    setJob2View(isOpen && openJob && !!job && !job.j2)
     setPickJob(null)
+    setPick2(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen])
   useEffect(() => {
@@ -106,7 +133,7 @@ export function ArmoryPanel() {
   // 진화하면 화려한 장면 + 소리
   useEffect(() => {
     if (!fx) return
-    setFlash({ name: tierName(fx.family as WeaponFamily, fx.tier), tier: fx.tier, job: fx.job })
+    setFlash({ name: fx.j2 ? JOBS2[fx.family as WeaponFamily].emoji + ' ' + JOBS2[fx.family as WeaponFamily].label : tierName(fx.family as WeaponFamily, fx.tier), tier: fx.j2 ? 6 : fx.tier, job: fx.job, j2: fx.j2 })
     if (fx.tier >= 4) sfxBig()
     else sfxSuccess()
     setPeek(false)
@@ -126,7 +153,11 @@ export function ArmoryPanel() {
   const maxed = owned && tier >= MAX_TIER
   const equipped = avatar.weapon === fam
   const shownTier = !owned ? 1 : peek && next != null ? tier + 1 : tier
-  const preview = jobView && pickJob ? { ...avatar, ride: null, weapon: pickJob, wt: 1, jb: pickJob } : { ...avatar, ride: null, weapon: fam, wt: shownTier, jb: job?.f ?? null }
+  const ready2 = checks2.every((c) => c.ok)
+  const preview =
+    jobView && pickJob
+      ? { ...avatar, ride: null, weapon: pickJob, wt: 1, jb: pickJob }
+      : { ...avatar, ride: null, weapon: fam, wt: shownTier, jb: job?.f ?? null, j2: job?.j2 || (job2View && pick2) ? 1 : 0 }
   const grade = gradeOf(shownTier)
 
   return (
@@ -150,9 +181,9 @@ export function ArmoryPanel() {
             {flash && (
               <div className="armory-flash" key={fx?.at}>
                 <div className="armory-burst" />
-                <b>{flash.job ? '⭐ 전직! ⭐' : '✨ 진화! ✨'}</b>
+                <b>{flash.j2 ? '🌟 2차 전직! 🌟' : flash.job ? '⭐ 전직! ⭐' : '✨ 진화! ✨'}</b>
                 <span>{flash.name}</span>
-                <small style={{ color: gradeOf(flash.tier).color }}>{gradeOf(flash.tier).name} 등급</small>
+                {flash.j2 ? <small style={{ color: '#ffd23c' }}>수호 신수와 계약했어요</small> : <small style={{ color: gradeOf(flash.tier).color }}>{gradeOf(flash.tier).name} 등급</small>}
               </div>
             )}
           </div>
@@ -217,8 +248,80 @@ export function ArmoryPanel() {
           </div>
         )}
 
-        {!jobView && (
+        {job2View && job && !job.j2 && (
+          <div className="job-box job2-box">
+            <b>🌟 2차 전직 — 수호 신수와 계약</b>
+            <p className="farm-note">
+              조건을 모두 채우면 {JOB_MAP[job.f].label}의 수호 신수 <b>{wa(JOBS2[job.f].beast)}</b> 계약해요. 직업은 그대로, 더 강해져요!
+            </p>
+            <ul className="job-checks">
+              {checks2.map((c) => (
+                <li key={c.label} className={c.ok ? 'ok' : ''}>
+                  {c.ok ? '✅' : '⬜'} {c.label} <small>({c.now})</small>
+                </li>
+              ))}
+            </ul>
+            <p className="job2-note">오늘의 학습 연속 만점: 처음 고른 답이 모두 맞아야 만점이에요. 안 푼 날은 괜찮지만, 만점이 아니면 처음부터 다시 세요.</p>
+            <div className="job2-card">
+              <div className="job2-head">
+                <span>{JOBS2[job.f].emoji}</span>
+                <div>
+                  <b>{JOBS2[job.f].label}</b>
+                  <small>{JOBS2[job.f].desc}</small>
+                </div>
+              </div>
+              <ul>
+                <li>
+                  ⚔️ 기술 강화 <b>{skillName(job.f, true)}</b> — 보스전: {JOBS2[job.f].boss} · 레이드: {JOBS2[job.f].raid}
+                </li>
+                <li>🌳 수호전: 내 직업 탑을 {DESCEND_TIER}단계 <b>신수 강림</b>까지 키울 수 있어요</li>
+                <li>✨ 신수 옷·금빛 빛 · 🐾 아기 {JOBS2[job.f].beast}가 따라다녀요 · 🏷️ 이름 옆 '{JOBS2[job.f].label}' 칭호</li>
+              </ul>
+            </div>
+            {pick2 ? (
+              <div className="armory-confirm">
+                <div>
+                  <b>
+                    {euro(JOBS2[job.f].label)} 2차 전직할까요? {JOBS2[job.f].emoji}
+                  </b>
+                  <small>위 미리보기가 2차 전직한 모습이에요.{ready2 ? '' : ' 조건을 모두 채우면 전직할 수 있어요.'}</small>
+                </div>
+                <div className="armory-confirm-btns">
+                  <button
+                    type="button"
+                    className="go"
+                    disabled={!ready2}
+                    onClick={() => {
+                      chooseJob2()
+                      setPick2(false)
+                      setJob2View(false)
+                    }}
+                  >
+                    2차 전직!
+                  </button>
+                  <button type="button" onClick={() => setPick2(false)}>
+                    아직이요
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className={`job-open${ready2 ? ' ready' : ''}`} onClick={() => setPick2(true)}>
+                {ready2 ? '🌟 2차 전직하기' : '👀 2차 전직한 모습 미리보기'}
+              </button>
+            )}
+            <button type="button" className="job-back" onClick={() => setJob2View(false)}>
+              ← 무기로 돌아가기
+            </button>
+          </div>
+        )}
+
+        {!jobView && !job2View && (
           <>
+          {job && !job.j2 && (
+            <button type="button" className={`job-open${ready2 ? ' ready' : ''}`} onClick={() => setJob2View(true)}>
+              {ready2 ? '🌟 2차 전직할 수 있어요!' : `🌟 2차 전직 조건 보기 (${checks2.filter((c) => c.ok).length}/${checks2.length})`}
+            </button>
+          )}
           {!job && (
             <button type="button" className={`job-open${ready ? ' ready' : ''}`} onClick={() => setJobView(true)}>
               {ready ? '⭐ 1차 전직할 수 있어요!' : `⭐ 1차 전직 조건 보기 (${checks.filter((c) => c.ok).length}/${checks.length})`}
@@ -227,11 +330,11 @@ export function ArmoryPanel() {
 
         {job && (
           <p className="job-skill-now">
-            {JOB_MAP[job.f].emoji} 직업 기술 <b>{JOB_MAP[job.f].skill}</b>
+            {job.j2 ? JOBS2[job.f].emoji : JOB_MAP[job.f].emoji} 직업 기술 <b>{skillName(job.f, job.j2)}</b>
             <br />
-            보스전: {JOB_MAP[job.f].boss}
+            보스전: {job.j2 ? JOBS2[job.f].boss : JOB_MAP[job.f].boss}
             <br />
-            레이드: {JOB_MAP[job.f].raid}
+            레이드: {job.j2 ? JOBS2[job.f].raid : JOB_MAP[job.f].raid}
           </p>
         )}
 

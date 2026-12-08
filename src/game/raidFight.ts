@@ -21,7 +21,8 @@ import {
 import { raidFinish } from './raidApi'
 import { startSwing } from './swing'
 import { useVillage } from './store'
-import { JOB_MAP, SKILL } from './jobs'
+import { skillOf, skillName } from './jobs'
+import type { WeaponFamily } from './weapons'
 
 // 학급 레이드 전투.
 //  · 모두가 동시에 각자 문제를 푼다. 맞히면 보스(하나의 공동 체력)가 깎이고, 틀리면 내 목숨이 줄어든다. 목숨이 0이면 이번 페이즈 끝까지 쓰러져 있다.
@@ -89,6 +90,9 @@ let settledGid = 0 // 이 도전의 보상을 이미 받았다
 
 /* ---------- 직업 기술 (내 화면에서만 계산 — 페이즈마다 다시 채워진다) ---------- */
 const myJob = () => useVillage.getState().job?.f ?? null
+// 2차 전직하면 기술 숫자·이름이 바뀐다
+const SK = () => skillOf(useVillage.getState().job?.j2)
+const SN = (f: WeaponFamily) => skillName(f, useVillage.getState().job?.j2)
 let skPh = 0 // 아래 횟수가 몇 페이즈 것인지
 let skUsed = { bow: 0, staff: 0, hammer: 0 }
 let spearPh = 0 // 창기사 선제 돌격을 쓴 페이즈
@@ -413,16 +417,16 @@ function makeQuestion() {
   const job = myJob()
   let qSkill: string | null = null
   // 궁수 매의 눈: 보기 고르기 문제에서 오답 하나를 지운다 (페이즈마다 2번)
-  if (job === 'bow' && !luck && (q.k ?? 'mc') === 'mc' && typeof q.a === 'number' && q.o.length > 2 && skill('bow', SKILL.bowUses)) {
+  if (job === 'bow' && !luck && (q.k ?? 'mc') === 'mc' && typeof q.a === 'number' && q.o.length > 2 && skill('bow', SK().bowUses)) {
     const ans = q.o[q.a]
     const wrong = q.o.map((_, i) => i).filter((i) => i !== q.a)
     const drop = wrong[Math.floor(Math.random() * wrong.length)]
     const o = q.o.filter((_, i) => i !== drop)
     q = { ...q, o, a: o.indexOf(ans) }
-    qSkill = JOB_MAP.bow.skill + '! 오답 하나를 지웠어요 (' + skUsed.bow + '/' + SKILL.bowUses + ')'
+    qSkill = SN('bow') + '! 오답 하나를 지웠어요 (' + skUsed.bow + '/' + SK().bowUses + ')'
   }
   // 검사 집중: 제한 시간 +3초
-  if (job === 'sword') ms += SKILL.swordMs
+  if (job === 'sword') ms += SK().swordMs
   set({ q, qAt: Date.now(), qMs: ms, qn, qLv: lv, luck, res: null, qSkill })
 }
 
@@ -434,9 +438,9 @@ export function fightAnswer(p: Answer | null) {
   const job = myJob()
   const used: string[] = []
   // 마법사 행운의 주문: 가위바위보·홀짝에서 지거나 비기면 이긴 걸로 (페이즈마다 1번)
-  if (job === 'staff' && f.luck && !j.ok && !timeout && skill('staff', SKILL.staffUses)) {
+  if (job === 'staff' && f.luck && !j.ok && !timeout && skill('staff', SK().staffUses)) {
     j = { ...j, ok: true, draw: false }
-    used.push(JOB_MAP.staff.skill + '! 운을 바꿔 이겼어요')
+    used.push(SN('staff') + '! 운을 바꿔 이겼어요')
   }
   let dmg = 0
   let capped = false
@@ -446,8 +450,8 @@ export function fightAnswer(p: Answer | null) {
     let base = f.luck ? RAID_LUCK_DMG : RAID_DMG[f.qLv]
     // 광전사 분노의 일격: 정답 피해 ×1.5
     if (job === 'axe') {
-      base = Math.round(base * SKILL.axeMult)
-      used.push(JOB_MAP.axe.skill + '! 피해 ×' + SKILL.axeMult)
+      base = Math.round(base * SK().axeMult)
+      used.push(SN('axe') + '! 피해 ×' + SK().axeMult)
     }
     const room = Math.max(0, capNow() - myD)
     dmg = Math.min(base, room)
@@ -463,7 +467,7 @@ export function fightAnswer(p: Answer | null) {
     // 가위바위보·홀짝에서 지는 것은 목숨이 줄지 않는다 (운으로 목숨을 잃으면 억울하다)
     if (!f.luck) {
       // 수호자 철벽 방어: 목숨이 깎이는 것을 막는다 (페이즈마다 1번)
-      if (job === 'hammer' && skill('hammer', SKILL.hammerUses)) used.push(JOB_MAP.hammer.skill + '! 목숨을 지켰어요')
+      if (job === 'hammer' && skill('hammer', SK().hammerUses)) used.push(SN('hammer') + '! 목숨을 지켰어요')
       else {
         myL = Math.max(0, myL - 1)
         lifeDirty = true
@@ -504,14 +508,14 @@ export function fightTick() {
   // 창기사 선제 돌격: 페이즈가 시작되면 보스를 먼저 찌른다
   if (myJob() === 'spear' && spearPh !== g.ph && g.myL > 0) {
     spearPh = g.ph
-    const dmg = Math.min(SKILL.spearRaid, Math.max(0, capNow() - g.myD))
+    const dmg = Math.min(SK().spearRaid, Math.max(0, capNow() - g.myD))
     if (dmg > 0) {
       pending += dmg
-      set({ myD: g.myD + dmg, note: JOB_MAP.spear.skill + '! 보스를 먼저 찔렀어요 −' + dmg })
+      set({ myD: g.myD + dmg, note: SN('spear') + '! 보스를 먼저 찔렀어요 −' + dmg })
       raidFx.hitAt = now
       startSwing(io.me, 0, useVillage.getState().avatar.weapon)
       setTimeout(() => {
-        if (get().note?.startsWith(JOB_MAP.spear.skill)) set({ note: null })
+        if (get().note?.startsWith(SN('spear'))) set({ note: null })
       }, 3500)
     }
   }

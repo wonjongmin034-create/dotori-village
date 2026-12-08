@@ -2,18 +2,26 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useVillage, type PlacedItem } from './store'
 import { DEF_STAGES, defStage } from './defData'
+import { JOBS2, normalizeJob } from './jobs'
+import type { WeaponFamily } from './weapons'
 
 // 게시판 '🏆 수호자' 칸 — 신령나무 수호전 마지막 단계를 깬 팀을 깬 순서대로 (맨 위가 첫 클리어 팀).
 // 따로 표를 만들지 않고, 깬 사람들의 마을(집) 기록 def.top 에 남긴 { 시각, 팀 } 을 반 친구들 것에서 모아 본다.
 type Team = { at: string; team: string[] }
+type Job2Row = { name: string; f: WeaponFamily; at: number }
+type Hall = { teams: Team[]; j2: Job2Row[] }
 
-async function fetchHall(classCode: string): Promise<Team[] | null> {
+async function fetchHall(classCode: string): Promise<Hall | null> {
   try {
-    const { data, error } = await supabase.from('villages').select('items').eq('class_code', classCode)
+    const { data, error } = await supabase.from('villages').select('name, items').eq('class_code', classCode)
     if (error || !data) return null
     const best = new Map<string, Team>()
+    const j2: Job2Row[] = []
     for (const v of data) {
       const items = Array.isArray(v.items) ? (v.items as PlacedItem[]) : []
+      // 2차 전직한 친구 (집 기록 job.j2)
+      const job = normalizeJob(items.find((i) => i?.type === 'house')?.job)
+      if (job?.j2 && typeof v.name === 'string') j2.push({ name: v.name, f: job.f, at: job.j2 })
       const top = items.find((i) => i?.type === 'house')?.def?.top
       if (!top || typeof top.at !== 'string' || !Array.isArray(top.team)) continue
       const team = top.team.filter((n) => typeof n === 'string').slice(0, 4)
@@ -21,7 +29,7 @@ async function fetchHall(classCode: string): Promise<Team[] | null> {
       const cur = best.get(key)
       if (!cur || top.at < cur.at) best.set(key, { at: top.at, team })
     }
-    return [...best.values()].sort((a, b) => (a.at < b.at ? -1 : 1))
+    return { teams: [...best.values()].sort((a, b) => (a.at < b.at ? -1 : 1)), j2: j2.sort((a, b) => a.at - b.at) }
   } catch {
     return null
   }
@@ -34,11 +42,13 @@ const dayOf = (iso: string) => {
 
 export function DefHall() {
   const session = useVillage((s) => s.session)
-  const [teams, setTeams] = useState<Team[] | null | 'loading'>('loading')
+  const [hall, setHall] = useState<Hall | null | 'loading'>('loading')
+  const teams = hall === 'loading' || hall === null ? hall : hall.teams
+  const j2 = hall && hall !== 'loading' ? hall.j2 : []
   useEffect(() => {
     if (!session) return
     let off = false
-    void fetchHall(session.classCode).then((t) => !off && setTeams(t))
+    void fetchHall(session.classCode).then((t) => !off && setHall(t))
     return () => {
       off = true
     }
@@ -70,6 +80,27 @@ export function DefHall() {
             </li>
           ))}
         </ol>
+      )}
+      {j2.length > 0 && (
+        <>
+          <p className="hall-head hall-j2-head">
+            🌟 <b>2차 전직</b>으로 수호 신수와 계약한 친구들이에요. 이름 옆에 <i className="tt j2-tt">신수 칭호</i>가 붙어요.
+          </p>
+          <ol className="hall-list">
+            {j2.map((r, i) => (
+              <li key={r.name} className={i === 0 ? 'first' : ''}>
+                <span className="rk">{JOBS2[r.f].emoji}</span>
+                <span className="nm">
+                  {r.name} <small>· {JOBS2[r.f].label}</small>
+                </span>
+                <small>
+                  {i === 0 ? '첫 2차 전직 · ' : ''}
+                  {dayOf(new Date(r.at).toISOString())}
+                </small>
+              </li>
+            ))}
+          </ol>
+        </>
       )}
     </div>
   )

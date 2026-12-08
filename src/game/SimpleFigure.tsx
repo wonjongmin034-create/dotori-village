@@ -2,7 +2,7 @@ import { COSTUME_COLORS } from './Character'
 import { rideOf } from './rides'
 import { CurlyHair } from './CharFace'
 import { dressForJob, jobDressed, jobFam } from './JobWear'
-import { K, HEAD_Y, BODY_Y, LEG_X, FOOT, HIP_DROP, RJOB, C, tm, SimpleCape } from './ChibiRig'
+import { K, HEAD_Y, BODY_Y, LEG_X, FOOT, HIP_DROP, RJOB, RJOB2, C, tm, SimpleCape } from './ChibiRig'
 import type { Avatar } from './avatar'
 
 // 멀리 있는 친구를 그리는 단순한 모습 — 도형 몇 개만 써서 여러 명이 있어도 가볍다.
@@ -14,7 +14,7 @@ export function SimpleFigure({ avatar: raw }: { avatar: Avatar }) {
   const job = jobFam(avatar)
   const dressed = jobDressed(avatar)
   const cos = avatar.costume ? COSTUME_COLORS[avatar.costume] : null
-  const body = cos ? cos.body : dressed && job ? RJOB[job].color : avatar.shirt
+  const body = cos ? cos.body : dressed && job ? (avatar.j2 ? RJOB2[job].color : RJOB[job].color) : avatar.shirt
   const legs = cos ? (cos.limb ?? cos.body) : dressed ? C.pants : avatar.pants
   const head = cos ? cos.body : avatar.skin
   const ride = rideOf(avatar.ride)
@@ -38,7 +38,7 @@ export function SimpleFigure({ avatar: raw }: { avatar: Avatar }) {
         </mesh>
         {job && (
           <group position={[0, BODY_Y, 0]}>
-            <SimpleCape f={job} />
+            <SimpleCape f={job} j2={!!avatar.j2} />
           </group>
         )}
         <mesh position={[0, HEAD_Y, 0.015]} scale={[0.49, 0.49, 0.435]} material={tm(head)}>

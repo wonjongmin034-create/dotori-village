@@ -29,9 +29,74 @@ function mat(color: string, opacity = 0.85) {
   return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
 }
 
-export function JobAura({ jb }: { jb: unknown }) {
+export function JobAura({ jb, j2 }: { jb: unknown; j2?: boolean }) {
   if (!isFamily(jb)) return null
-  return <Aura f={jb} />
+  return (
+    <>
+      <Aura f={jb} />
+      {j2 && <Aura2 f={jb} />}
+    </>
+  )
+}
+
+// 2차 전직: 금빛 겹고리(신수 색 육각 + 금 원) + 발밑에서 피어오르는 빛 + 머리 위 작은 여의주
+const GOLD = '#ffd23c'
+const M2 = 8
+function Aura2({ f }: { f: WeaponFamily }) {
+  const color = JOB_COLOR[f]
+  const goldMat = useMemo(() => mat(GOLD, 0.75), [])
+  const hexMat = useMemo(() => mat(color, 0.55), [color])
+  const glowMat = useMemo(() => mat(GOLD, 0.06), [])
+  const moteMats = useMemo(() => [mat(GOLD, 0.95), mat(color, 0.95)], [color])
+  const moteGeo = useMemo(() => new THREE.OctahedronGeometry(0.045), [])
+  const gold = useRef<THREE.Mesh>(null)
+  const hex = useRef<THREE.Mesh>(null)
+  const glow = useRef<THREE.Mesh>(null)
+  const orb = useRef<THREE.Group>(null)
+  const motes = useRef<(THREE.Mesh | null)[]>([])
+  const seed = useMemo(() => Math.random() * 10, [])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime + seed
+    if (gold.current) gold.current.rotation.z = -t * 0.5
+    if (hex.current) hex.current.rotation.z = t * 0.7
+    if (glow.current) (glow.current.material as THREE.MeshBasicMaterial).opacity = 0.05 + Math.sin(t * 2.2) * 0.025
+    if (orb.current) {
+      orb.current.position.y = 2.55 + Math.sin(t * 1.8) * 0.06
+      orb.current.rotation.y = t * 1.5
+    }
+    motes.current.forEach((m, i) => {
+      if (!m) return
+      const u = (t * 0.32 + i / M2) % 1
+      const a = (i / M2) * Math.PI * 2 + t * 0.4
+      const r = 0.85 - u * 0.25
+      m.position.set(Math.cos(a) * r, 0.05 + u * 2.1, Math.sin(a) * r)
+      m.scale.setScalar(1.2 - u)
+    })
+  })
+  return (
+    <group>
+      <mesh ref={gold} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.035, 0]} material={goldMat}>
+        <ringGeometry args={[0.8, 0.86, 40]} />
+      </mesh>
+      <mesh ref={hex} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} material={hexMat}>
+        <ringGeometry args={[0.92, 0.98, 6]} />
+      </mesh>
+      <mesh ref={glow} position={[0, 0.9, 0]} material={glowMat}>
+        <cylinderGeometry args={[0.35, 0.85, 1.8, 18, 1, true]} />
+      </mesh>
+      <group ref={orb} position={[0, 2.55, 0]}>
+        <mesh material={moteMats[1]}>
+          <sphereGeometry args={[0.055, 10, 8]} />
+        </mesh>
+        <mesh material={goldMat} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.09, 0.012, 6, 16]} />
+        </mesh>
+      </group>
+      {Array.from({ length: M2 }, (_, i) => (
+        <mesh key={i} ref={(el) => void (motes.current[i] = el)} geometry={moteGeo} material={moteMats[i % 2]} />
+      ))}
+    </group>
+  )
 }
 
 function Aura({ f }: { f: WeaponFamily }) {

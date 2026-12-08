@@ -62,7 +62,7 @@ import {
   type PetState,
 } from './pets'
 import { EVOLVE_COST, MAX_TIER, evolveCost, isFamily, tierName, type WeaponFamily } from './weapons'
-import { JOB_MAP, jobChecks, normalizeJob, type JobState } from './jobs'
+import { JOB_MAP, JOBS2, jobChecks, job2Checks, normalizeJob, perfectStreak, wa, type JobState } from './jobs'
 
 export type { Avatar }
 
@@ -150,6 +150,12 @@ export const defLeftOf = (d: DefData): number => Math.max(0, DEF_DAILY - (d.day 
 export const defClearedOf = (d: DefData): number => {
   let c = 0
   while (c < d.st.length && d.st[c] >= (c + 2 >= HARD_STAGE ? 3 : 1)) c++
+  return c
+}
+// 별 하나 이상으로 이어서 깬 단계 수 (2차 전직 조건 — ★3 조건 없이)
+export const defReachedOf = (d: DefData): number => {
+  let c = 0
+  while (c < d.st.length && d.st[c] >= 1) c++
   return c
 }
 
@@ -397,6 +403,18 @@ const learnLogOf = (items: PlacedItem[]): DailyResult[] => {
   return Array.isArray(l) ? (l as DailyResult[]) : []
 }
 
+// 오늘의 학습 연속 만점 횟수 (2차 전직 조건) — 지난 기록 + 오늘 다 푼 것
+export function streakOf(items: PlacedItem[], extra: Question[] = []): number {
+  const d = dailyOf(items)
+  let cur: { perfect: boolean } | null = null
+  if (d && Object.keys(d.picks).length > 0) {
+    const total = dailySet(d.day, DAILY_PER_SUBJECT, extra).length
+    const done = d.idx >= total
+    if (done || d.day !== dateKey()) cur = { perfect: done && (d.first ?? d.score) >= total }
+  }
+  return perfectStreak(learnLogOf(items), cur)
+}
+
 // 하루가 지나면 지난 학습을 기록으로 넘기고 오늘치를 새로 만든다.
 function ensureDaily(items: PlacedItem[], extra: Question[] = []): PlacedItem[] {
   const today = dateKey()
@@ -477,7 +495,7 @@ interface VillageState {
   job: JobState | null // 1차 전직 (null = 아직 견습 검사)
   armoryOpen: boolean // 무기 창 열림
   armoryJob: boolean // 열 때 전직 화면부터 보여 줄지
-  evolveFx: { family: string; tier: number; at: number; job?: boolean } | null // 방금 진화한 무기 (반짝이는 화면용)
+  evolveFx: { family: string; tier: number; at: number; job?: boolean; j2?: boolean } | null // 방금 진화한 무기 (반짝이는 화면용)
   quiz: QuizRequest | null
   msg: string | null
   enhanceFx: EnhanceFx | null
@@ -497,6 +515,7 @@ interface VillageState {
   towerLog: (log: TowerLog) => void
   raidReward: (r: { gid: number; won: boolean; phases: number; mvp: boolean }) => { coins: number; clears: number; titleUp: string | null; mvpDay: boolean } | null
   chooseJob: (family: WeaponFamily) => void
+  chooseJob2: () => void
   evolveWeapon: (family: WeaponFamily) => void
   openPet: () => void
   closePet: () => void
@@ -804,6 +823,24 @@ export const useVillage = create<VillageState>((set, get) => {
         evolveFx: { family, tier, at: Date.now(), job: true },
       })
       get().flash(`전직 성공! 이제 나는 ${JOB_MAP[family].label} — ${tierName(family, tier)} ✨`)
+    },
+
+    // 2차 전직 (한 번만) — 직업은 그대로, 그 직업의 수호 신수와 계약한다
+    chooseJob2: () => {
+      const { items, job } = get()
+      if (!job || job.j2) return
+      const houseLv = items.find((i) => i.type === 'house')?.level ?? 1
+      const miss = job2Checks(defReachedOf(defOf(items)), houseLv, streakOf(items, get().classQuestions)).filter((c) => !c.ok)
+      if (miss.length) {
+        get().flash(`아직 2차 전직할 수 없어요: ${miss.map((c) => c.label).join(', ')}`)
+        return
+      }
+      const nextJob: JobState = { ...job, j2: serverNow() }
+      const nextItems = items.map((i) => (i.type === 'house' ? { ...i, job: nextJob } : i))
+      save(get().coins, nextItems, get().homework)
+      set({ items: nextItems, job: nextJob, evolveFx: { family: job.f, tier: get().weapons[job.f] ?? 1, at: Date.now(), job: true, j2: true } })
+      const j2 = JOBS2[job.f]
+      get().flash(`2차 전직 성공! ${wa(j2.beast)} 계약한 ${j2.label} ${j2.emoji}`)
     },
 
     // 한 단계 진화 (엽전을 쓴다. 실패는 없다)

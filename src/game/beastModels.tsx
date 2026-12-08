@@ -625,3 +625,49 @@ export function BeastAltar({ color }: { color: string }) {
     </group>
   )
 }
+
+/* ---------- 7단계 신수 강림: 2차 전직한 학생의 직업 탑 — 금빛 빛기둥 · 겹친 고리 · 올라가는 빛 ---------- */
+export function DescendAura({ color }: { color: string }) {
+  const ringA = useRef<THREE.Mesh>(null)
+  const ringB = useRef<THREE.Mesh>(null)
+  const pillar = useRef<THREE.Mesh>(null)
+  const motes = useRef<(THREE.Mesh | null)[]>([])
+  useFrame((s) => {
+    const t = s.clock.elapsedTime
+    if (ringA.current) ringA.current.rotation.z = t * 0.9
+    if (ringB.current) {
+      ringB.current.rotation.z = -t * 0.6
+      ringB.current.position.y = 1.6 + Math.sin(t * 1.6) * 0.12
+    }
+    if (pillar.current) (pillar.current.material as THREE.MeshBasicMaterial).opacity = 0.16 + Math.sin(t * 2.2) * 0.05
+    motes.current.forEach((m, i) => {
+      if (!m) return
+      const u = (t * 0.35 + i / 8) % 1
+      const a = (i / 8) * PI * 2 + t * 0.5
+      m.position.set(Math.cos(a) * 0.75, 0.4 + u * 2.6, Math.sin(a) * 0.75)
+      m.scale.setScalar(1 - u * 0.7)
+    })
+  })
+  return (
+    <group>
+      <mesh ref={pillar} position={[0, 1.7, 0]}>
+        <cylinderGeometry args={[0.7, 0.95, 3.2, 20, 1, true]} />
+        <meshBasicMaterial color="#ffe08a" transparent opacity={0.18} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+      </mesh>
+      <mesh ref={ringA} position={[0, 0.46, 0]} rotation={[-PI / 2, 0, 0]}>
+        <ringGeometry args={[1.0, 1.12, 32]} />
+        <meshBasicMaterial color="#ffd23c" transparent opacity={0.85} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh ref={ringB} position={[0, 1.6, 0]} rotation={[-PI / 2, 0, 0]}>
+        <ringGeometry args={[0.82, 0.9, 6]} />
+        <meshBasicMaterial color={color} transparent opacity={0.75} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
+      </mesh>
+      {Array.from({ length: 8 }, (_, i) => (
+        <mesh key={i} ref={(el) => void (motes.current[i] = el)}>
+          <octahedronGeometry args={[0.07]} />
+          <meshBasicMaterial color={i % 2 ? '#ffd23c' : color} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  )
+}

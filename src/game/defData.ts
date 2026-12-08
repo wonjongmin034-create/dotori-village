@@ -1,7 +1,7 @@
 // 신령나무 수호전 (디펜스) — 규칙과 숫자. 여기 숫자만 바꾸면 난이도가 조절된다.
 //  · 2~4명이 한 방에서 함께. 길을 따라 몰려오는 몬스터로부터 신령나무를 지킨다.
-//  · 빈 터에 탑을 지으려면 문제를 맞혀야 한다 (틀리면 낸 돈을 잃는다). 몬스터를 잡으면 돈 → 탑 진화(1~6단계).
-//  · 4단계부터는 내 직업 탑만, 5단계(각성)는 직업 무기 영웅(4단계)↑, 6단계(전설 · 수호 신수)는 전설(5단계)↑.
+//  · 빈 터에 탑을 지으려면 문제를 맞혀야 한다 (틀리면 낸 돈을 잃는다). 몬스터를 잡으면 돈 → 탑 진화(1~7단계).
+//  · 4단계부터는 내 직업 탑만, 5단계(각성)는 직업 무기 영웅(4단계)↑, 6단계(전설 · 수호 신수)는 전설(5단계)↑, 7단계(신수 강림)는 2차 전직.
 //  · 몬스터를 잡은 탑의 주인이 70%, 나머지 30%는 팀원 모두가 나눠 갖는다.
 //  · 직업 = 전문 탑: 내 직업의 탑은 30% 싸고 2단계로 지어지며, 3단계부터 핵심 능력 +30%.
 import { FAMILY_LABEL, gradeOf, type WeaponFamily } from './weapons'
@@ -549,18 +549,20 @@ export const TOWERS: Record<TowerKind, TowerDef> = {
 export const TOWER_KINDS: TowerKind[] = ['sword', 'hammer', 'bow', 'staff', 'axe', 'spear']
 
 export const BUILD_COST = 40
-export const EVOLVE_COST = [0, 0, 40, 80, 140, 220, 320] // [_, _, →2, →3, →4, →5, →6]
+export const EVOLVE_COST = [0, 0, 40, 80, 140, 220, 320, 450] // [_, _, →2, →3, →4, →5, →6, →7]
 export const SPEC_DISCOUNT = 0.7
 export const SPEC_BOOST = 1.3
-export const TIER_DMG = [0, 1, 1.5, 2.2, 3.2, 4.6, 6.4]
-export const TIER_HP = [0, 1, 1.4, 1.9, 2.6, 3.5, 4.8]
-export const TIER_RANGE = [0, 0, 0.2, 0.4, 0.6, 0.9, 1.2]
+export const TIER_DMG = [0, 1, 1.5, 2.2, 3.2, 4.6, 6.4, 8.6]
+export const TIER_HP = [0, 1, 1.4, 1.9, 2.6, 3.5, 4.8, 6.4]
+export const TIER_RANGE = [0, 0, 0.2, 0.4, 0.6, 0.9, 1.2, 1.5]
 // 탑의 공격 범위 (방장 계산 · 화면 표시가 같은 값을 쓴다)
 export const rangeOf = (kind: TowerKind, tier: number, br: number) => TOWERS[kind].range + TIER_RANGE[tier] + (kind === 'bow' && br === 2 ? 2 : 0)
-export const MAX_TOWER_TIER = 6
+export const MAX_TOWER_TIER = 7 // 7단계 '신수 강림'은 2차 전직한 학생의 직업 탑만
+export const LEGEND_TIER = 6 // 이 단계부터 탑 대신 제단 위의 수호 신수
+export const DESCEND_TIER = 7
 export const JOB_TIER = 4 // 이 단계부터는 내 직업 탑만 키울 수 있다
 export const WEAPON_NEED: Record<number, number> = { 5: 4, 6: 5 } // 탑 단계 → 필요한 내 직업 무기 단계 (영웅 · 전설)
-export const TIER_TITLE: Record<number, string> = { 5: '각성', 6: '전설' }
+export const TIER_TITLE: Record<number, string> = { 5: '각성', 6: '전설', 7: '신수 강림' }
 // 4단계부터 직업 탑 곁에 나타나는 수호 신수 (6단계에서는 탑 대신 제단 위에)
 export const BEASTS: Record<TowerKind, { name: string; emoji: string }> = {
   sword: { name: '백호', emoji: '🐯' },
@@ -571,9 +573,10 @@ export const BEASTS: Record<TowerKind, { name: string; emoji: string }> = {
   hammer: { name: '불가사리', emoji: '🔥' },
 }
 // 다음 단계로 못 키우는 까닭 (없으면 null) — 방장 계산과 화면이 같은 규칙을 쓴다
-export function evolveBlock(kind: TowerKind, tier: number, job: string | null, wt: number): string | null {
+export function evolveBlock(kind: TowerKind, tier: number, job: string | null, wt: number, j2 = false): string | null {
   const next = tier + 1
   if (next >= JOB_TIER && job !== kind) return `🔒 ${JOB_TIER}단계부터는 내 직업 탑만 키울 수 있어요`
+  if (next >= DESCEND_TIER && !j2) return `🔒 ${DESCEND_TIER}단계 '신수 강림'은 2차 전직한 학생만 할 수 있어요`
   const need = WEAPON_NEED[next]
   if (need && wt < need) {
     const g = gradeOf(need)

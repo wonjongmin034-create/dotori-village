@@ -1065,7 +1065,7 @@ export function Character({ avatar: raw, refs }: { avatar: Avatar; refs: Charact
           <CharacterBody avatar={avatar} refs={refs} />
         </group>
       </group>
-      {avatar.jb && <JobAura jb={avatar.jb} />}
+      {avatar.jb && <JobAura jb={avatar.jb} j2={!!avatar.j2} />}
     </>
   )
 }
@@ -1152,7 +1152,7 @@ function CharacterBody({ avatar, refs }: { avatar: Avatar; refs: CharacterRefs }
             </group>
           ) : dressed && job ? (
             <>
-              <JobTorso f={job} skin={avatar.skin} />
+              <JobTorso f={job} skin={avatar.skin} j2={!!avatar.j2} />
               <group scale={TORSO_FIT}>
                 <BackStuff avatar={avatar} />
               </group>
@@ -1172,18 +1172,18 @@ function CharacterBody({ avatar, refs }: { avatar: Avatar; refs: CharacterRefs }
               </group>
             </>
           )}
-          {job && <JobCapeR f={job} />}
+          {job && <JobCapeR f={job} j2={!!avatar.j2} />}
         </group>
 
         {/* 팔 (살짝 벌린 채로 흔든다) */}
         <group ref={refs.armL} position={[ARM_X, ARM_Y, 0]}>
           <group rotation={[0, 0, ARM_SPLAY]}>
-            <ArmR sleeve={sleeve} hand={hand} job={armJob} />
+            <ArmR sleeve={sleeve} hand={hand} job={armJob} j2={!!avatar.j2} />
           </group>
         </group>
         <group ref={refs.armR} position={[-ARM_X, ARM_Y, 0]}>
           <group rotation={[0, 0, -ARM_SPLAY]}>
-            <ArmR sleeve={sleeve} hand={hand} job={armJob} />
+            <ArmR sleeve={sleeve} hand={hand} job={armJob} j2={!!avatar.j2} />
             {avatar.weapon && <HeldWeapon avatar={avatar} />}
           </group>
         </group>
@@ -1203,7 +1203,7 @@ function CharacterBody({ avatar, refs }: { avatar: Avatar; refs: CharacterRefs }
             {cos && <CostumeHead id={cos} />}
             {hatOn && <Hat id={avatar.hat!} />}
           </group>
-          {mageHat && <MageHat />}
+          {mageHat && <MageHat j2={!!avatar.j2} />}
         </group>
       </group>
     </group>

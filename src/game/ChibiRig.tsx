@@ -42,6 +42,17 @@ export const RJOB: Record<WeaponFamily, JobSpec> = {
   hammer: { color: '#3f8a5a', accent: '#e6b45c', armor: true, cape: '#3f8a5a', trim: '#e6b45c' },
 }
 
+// 2차 전직 — 계약한 수호 신수 빛깔의 망토·옷 (금빛 테두리, 금 어깨 갑옷)
+type Job2Spec = { color: string; cape: string; trim: string; mark: string }
+export const RJOB2: Record<WeaponFamily, Job2Spec> = {
+  sword: { color: '#24488c', cape: '#eef1f6', trim: '#e9b95a', mark: '#2b2f3a' }, // 백호: 흰 망토 + 검은 줄무늬
+  axe: { color: '#5e3a22', cape: '#1e4a46', trim: '#e9b95a', mark: '#3f8a5a' }, // 현무: 검푸른 망토 + 거북 등껍질
+  spear: { color: '#8c1d2a', cape: '#8c1d2a', trim: '#e9b95a', mark: '#f4f1e6' }, // 해치: 진홍 망토 + 금 뿔
+  bow: { color: '#a8401f', cape: '#e2582c', trim: '#ffd23c', mark: '#ffd23c' }, // 주작: 불꽃 망토 + 깃털
+  staff: { color: '#2f6fa8', cape: '#1f7f8c', trim: '#e9b95a', mark: '#7fe0d0' }, // 청룡: 청록 망토 + 여의주
+  hammer: { color: '#3a3f47', cape: '#7a2e1c', trim: '#ff8a3c', mark: '#ff8a3c' }, // 불가사리: 쇳빛 옷 + 불꽃 망토
+}
+
 // ─────────── 함께 쓰는 도형 ───────────
 const G = {
   sphere: new THREE.SphereGeometry(1, 14, 10),
@@ -202,11 +213,11 @@ export function ChibiHair({ color, hat }: { color: string; hat: boolean }) {
 }
 
 // 마법사 모자 (머리 그룹 안)
-export function MageHat() {
-  const j = RJOB.staff
+export function MageHat({ j2 }: { j2?: boolean }) {
+  const j = j2 ? { ...RJOB.staff, color: RJOB2.staff.color } : RJOB.staff
   return (
     <group position={[0, 0.37, 0]}>
-      <Pt g="cyl" c="#4d327e" p={[0, 0, 0]} s={[0.65, 0.07, 0.51]} />
+      <Pt g="cyl" c={j2 ? "#1f4f7c" : "#4d327e"} p={[0, 0, 0]} s={[0.65, 0.07, 0.51]} />
       <Pt g="cyl" c={j.color} p={[0, 0.048, 0]} s={[0.58, 0.065, 0.46]} />
       <Pt g="cone" c={j.color} p={[0, 0.3, -0.025]} s={[0.38, 0.58, 0.34]} r={[0, 0, -0.15]} />
       <Pt g="cyl" c={j.accent} p={[0, 0.116, 0]} s={[0.365, 0.08, 0.33]} />
@@ -242,8 +253,8 @@ function Belt() {
 }
 
 // 직업 옷 몸통 (원본 그대로)
-export function JobTorso({ f, skin }: { f: WeaponFamily; skin: string }) {
-  const j = RJOB[f]
+export function JobTorso({ f, skin, j2 }: { f: WeaponFamily; skin: string; j2?: boolean }) {
+  const j = j2 ? { ...RJOB[f], color: RJOB2[f].color, accent: C.gold } : RJOB[f]
   return (
     <>
       <Ball c={skin} p={b(0, 1.32, 0)} s={[0.12, 0.12, 0.12]} />
@@ -297,12 +308,13 @@ export function JobTorso({ f, skin }: { f: WeaponFamily; skin: string }) {
 }
 
 // 망토 — 직업이 있으면 어떤 옷·코스튬을 입어도 보인다
-export function JobCapeR({ f }: { f: WeaponFamily }) {
-  const j = RJOB[f]
+export function JobCapeR({ f, j2 }: { f: WeaponFamily; j2?: boolean }) {
+  const j = j2 ? { ...RJOB[f], cape: RJOB2[f].cape, trim: RJOB2[f].trim } : RJOB[f]
   const t = j.trim
   return (
     <>
       <mesh geometry={capeGeoR} material={tm(j.cape, true)} />
+      {j2 && <Cape2Mark f={f} />}
       <Bar c={t} a={b(-0.27, 1.23, -0.23)} b={b(-0.43, 0.5, -0.35)} r={0.018} />
       <Bar c={t} a={b(-0.43, 0.5, -0.35)} b={b(0, 0.46, -0.43)} r={0.018} />
       <Bar c={t} a={b(0, 0.46, -0.43)} b={b(0.43, 0.5, -0.35)} r={0.018} />
@@ -313,17 +325,70 @@ export function JobCapeR({ f }: { f: WeaponFamily }) {
           <mesh geometry={shieldMidGeo} material={tm(j.color)} position={[0, 0.01, 0.03]} />
           <Star c={C.gold} p={[0, 0.03, 0.06]} r={0.08} />
         </group>
-      ) : (
+      ) : j2 ? null : (
         <Star c={t} p={b(0, 0.8, -0.355)} r={0.085} />
       )}
     </>
   )
 }
 
+// 2차 전직 망토 무늬 — 신수마다 다르게 (망토 판은 어깨 (y 1.24, z -0.23) → 아랫단 (y 0.48, z -0.4) 으로 기운다)
+const capeZ = (y: number) => -0.23 - ((1.24 - y) / 0.76) * 0.17 - 0.02
+function Cape2Mark({ f }: { f: WeaponFamily }) {
+  const m = RJOB2[f].mark
+  const tilt: V3 = [Math.atan2(0.17, 0.76), 0, 0]
+  switch (f) {
+    case 'sword': // 백호 줄무늬
+      return (
+        <>
+          {[0.98, 0.8, 0.62].map((y, i) => (
+            <group key={i}>
+              <Pt g="cone" c={m} p={b(-0.17 - i * 0.03, y, capeZ(y))} s={[0.055, 0.24, 0.012]} r={[tilt[0], 0, 1.25]} />
+              <Pt g="cone" c={m} p={b(0.17 + i * 0.03, y, capeZ(y))} s={[0.055, 0.24, 0.012]} r={[tilt[0], 0, -1.25]} />
+            </group>
+          ))}
+        </>
+      )
+    case 'axe': // 현무 등껍질 (육각형)
+      return (
+        <group position={b(0, 0.82, capeZ(0.82))} rotation={[tilt[0] - Math.PI / 2, 0, 0]}>
+          <Pt g="cyl" c={RJOB2.axe.trim} p={[0, 0, 0]} s={[0.17, 0.012, 0.17]} />
+          <mesh geometry={hexGeo} material={tm(m)} position={[0, -0.008, 0]} scale={[0.14, 0.012, 0.14]} />
+        </group>
+      )
+    case 'spear': // 해치 뿔
+      return <Pt g="cone" c={RJOB2.spear.trim} p={b(0, 0.86, capeZ(0.86))} s={[0.06, 0.2, 0.02]} r={tilt} />
+    case 'bow': // 주작 깃털 (아랫단)
+      return (
+        <>
+          {[-0.3, -0.15, 0, 0.15, 0.3].map((x, i) => (
+            <Pt key={i} g="cone" c={i % 2 ? RJOB2.bow.trim : '#ff7a3c'} p={[x, 0.42 - BODY_Y - Math.abs(x) * 0.12, -0.41 + Math.abs(x) * 0.12]} s={[0.06, 0.16, 0.025]} r={[Math.PI, 0, x * 0.8]} />
+          ))}
+        </>
+      )
+    case 'staff': // 청룡 여의주
+      return (
+        <>
+          <Ball c={m} p={b(0, 0.82, capeZ(0.82) - 0.02)} s={[0.07, 0.07, 0.07]} />
+          <mesh geometry={G.ring} material={tm(RJOB2.staff.trim)} position={b(0, 0.82, capeZ(0.82))} scale={[0.11, 0.11, 0.11]} rotation={tilt} />
+        </>
+      )
+    default: // 불가사리 불꽃 (아랫단)
+      return (
+        <>
+          {[-0.28, -0.1, 0.1, 0.28].map((x, i) => (
+            <Pt key={i} g="cone" c={i % 2 ? '#ffd23c' : m} p={[x, 0.36 - BODY_Y, -0.4 + Math.abs(x) * 0.1]} s={[0.07, 0.18, 0.03]} />
+          ))}
+        </>
+      )
+  }
+}
+const hexGeo = new THREE.CylinderGeometry(1, 1, 1, 6)
+
 // ─────────── 팔 (팔 그룹 안: 원점 = 어깨) ───────────
 // 원본: 소매 공 + 손(아래팔) 공. 직업이면 장갑·팔찌, 갑옷 직업은 어깨 갑옷.
-export function ArmR({ sleeve, hand, job }: { sleeve: string; hand: string; job?: WeaponFamily | null }) {
-  const j = job ? RJOB[job] : null
+export function ArmR({ sleeve, hand, job, j2 }: { sleeve: string; hand: string; job?: WeaponFamily | null; j2?: boolean }) {
+  const j = job ? (j2 ? { ...RJOB[job], color: RJOB2[job].color } : RJOB[job]) : null
   return (
     <>
       <Ball c={j ? j.color : sleeve} p={[0, -0.12, 0]} s={[0.12, 0.2, 0.125]} />
@@ -334,6 +399,13 @@ export function ArmR({ sleeve, hand, job }: { sleeve: string; hand: string; job?
           <Ball c={C.darkSteel} p={[0, 0.015, 0]} s={[0.18, 0.13, 0.17]} />
           <Ball c={C.steel} p={[0, 0.05, 0.015]} s={[0.165, 0.12, 0.155]} />
           <Ball c={C.gold} p={[0, -0.045, 0.11]} s={[0.14, 0.025, 0.055]} />
+        </>
+      )}
+      {/* 2차 전직: 금 어깨 갑옷 (모든 직업) */}
+      {j && j2 && (
+        <>
+          <Ball c={C.gold} p={[0, 0.03, 0]} s={[0.19, 0.12, 0.18]} />
+          <Ball c={RJOB2[job!].trim === C.gold ? '#f6d98a' : RJOB2[job!].trim} p={[0, 0.07, 0.01]} s={[0.12, 0.07, 0.12]} />
         </>
       )}
     </>
@@ -359,6 +431,6 @@ export function LegR({ thigh, shin, boot, armor }: { thigh: string | null; shin:
 }
 
 // 멀리 있는 친구용 망토 (판 하나만)
-export function SimpleCape({ f }: { f: WeaponFamily }) {
-  return <mesh geometry={capeGeoR} material={tm(RJOB[f].cape, true)} />
+export function SimpleCape({ f, j2 }: { f: WeaponFamily; j2?: boolean }) {
+  return <mesh geometry={capeGeoR} material={tm(j2 ? RJOB2[f].cape : RJOB[f].cape, true)} />
 }

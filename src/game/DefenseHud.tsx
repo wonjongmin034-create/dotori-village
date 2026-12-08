@@ -11,6 +11,8 @@ import {
   mapOf,
   DEF_WAVES,
   MAX_TOWER_TIER,
+  LEGEND_TIER,
+  DESCEND_TIER,
   MONSTERS,
   SPEC_BOOST,
   TOWERS,
@@ -37,6 +39,7 @@ import {
   maxStageFor,
   myDefJob,
   myDefWt,
+  myDefJ2,
   requestBuild,
   requestEvolve,
   startBlock,
@@ -183,7 +186,7 @@ function DefenseGuide({ onDone }: { onDone: () => void }) {
             <b>문제가 나와요 (7초)</b> — 맞히면 탑이 지어져요. <span className="warn">틀리거나 시간이 지나면 낸 돈을 잃어요!</span> 친구에게 묻지 말고 스스로 풀어요.
           </li>
           <li>
-            몬스터를 잡으면 💰 돈이 생겨요. <b>내 탑을 눌러 진화</b>시켜요 (1~6단계). 3단계에서는 두 갈래 중 하나를 골라요. <b>4단계부터는 내 직업 탑만</b> 키울 수 있고 수호 신수가 나타나요 (5단계 각성은 직업 무기 영웅↑, 6단계 전설은 전설↑).
+            몬스터를 잡으면 💰 돈이 생겨요. <b>내 탑을 눌러 진화</b>시켜요 (1~7단계). 3단계에서는 두 갈래 중 하나를 골라요. <b>4단계부터는 내 직업 탑만</b> 키울 수 있고 수호 신수가 나타나요 (5단계 각성은 직업 무기 영웅↑, 6단계 전설은 전설↑, <b>7단계 신수 강림은 2차 전직</b>한 학생만).
           </li>
         </ol>
         <p className="tip">⭐ 5초 안에 맞히면 "완벽 시공" — 그 탑이 더 세져요!</p>
@@ -306,7 +309,7 @@ function Lobby({ room }: { room: number }) {
         {roster.map((m) => (
           <li key={m.n} style={{ borderColor: colorOf(roster.map((r) => r.n), m.n) }}>
             {m.n === host ? '👑 ' : ''}
-            {jobIcon(m.jb)}
+            {jobIcon(m.jb, m.j2)}
             {m.n}
             {m.n === me ? ' (나)' : ''}
             <small>
@@ -479,7 +482,7 @@ function SelPanel() {
   const t = TOWERS[kind]
   const mineT = owner === me
   const cost = evolveCost(kind, tier, mineT ? job : null)
-  const block = mineT && tier < MAX_TOWER_TIER ? evolveBlock(kind, tier, job, wt) : null
+  const block = mineT && tier < MAX_TOWER_TIER ? evolveBlock(kind, tier, job, wt, myDefJ2()) : null
   const beast = tier >= JOB_TIER ? BEASTS[kind] : null
   const nextTitle = TIER_TITLE[tier + 1]
   return (
@@ -496,12 +499,12 @@ function SelPanel() {
       {beast ? (
         <p className="def-sel-note small">
           {beast.emoji} 수호 신수 <b>{beast.name}</b>
-          {tier >= MAX_TOWER_TIER ? '가 탑 대신 제단에서 싸워요!' : '가 함께 지켜요'}
+          {tier >= DESCEND_TIER ? '가 하늘에서 강림했어요! (2차 전직 신수)' : tier >= LEGEND_TIER ? '가 탑 대신 제단에서 싸워요!' : '가 함께 지켜요'}
         </p>
       ) : null}
       {mineT ? (
         tier >= MAX_TOWER_TIER ? (
-          <p className="def-sel-note">🏆 최고 단계 — 전설의 수호 신수!</p>
+          <p className="def-sel-note">🏆 최고 단계 — 하늘에서 내려온 수호 신수!</p>
         ) : block ? (
           <p className="def-sel-note def-lock">{block}</p>
         ) : tier === 2 ? (

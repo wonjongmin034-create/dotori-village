@@ -65,6 +65,7 @@ export function WardrobePanel() {
   const choose = useVillage((s) => s.chooseWardrobe)
   const houseLv = useVillage((s) => s.items.find((i) => i.type === 'house')?.level ?? 1)
   const job = useVillage((s) => s.job?.f ?? null)
+  const j2 = useVillage((s) => (s.job?.j2 ? 1 : 0))
   const setAvatar = useVillage((s) => s.setAvatar)
 
   const [slot, setSlot] = useState<Slot>('hair')
@@ -81,7 +82,7 @@ export function WardrobePanel() {
       : avatar
   // 직업 옷을 입고 있어도, 옷을 입어 볼 때는 그 옷이 보이게 잠깐 벗긴다 (머리는 직업 옷과 상관없다)
   const trying = !!trial && trial.slot !== 'hair' && trial.slot !== 'hairColor'
-  const shown: Avatar = { ...worn, jb: job, jobOff: !!avatar.jobOff || trying }
+  const shown: Avatar = { ...worn, jb: job, j2, jobOff: !!avatar.jobOff || trying }
   const needLv = trialItem ? houseNeeded(trialItem) : 1
   const houseOk = houseLv >= needLv
   const canBuy = !!trialItem && coins >= trialItem.cost && houseOk

@@ -10,7 +10,7 @@ import { EditorControls } from './EditorControls'
 import { BrowseInteract } from './BrowseInteract'
 import { FriendStage } from './FriendStage'
 import { RemotePlayers } from './RemotePlayers'
-import { MyPet, RemotePets } from './PetFollower'
+import { MyBeast, MyPet, RemoteBeasts, RemotePets } from './PetFollower'
 import { Plaza } from './PlazaScene'
 import { useVillage, viewItems } from './store'
 import { downgradeGfx, useGfx } from './gfx'
@@ -151,8 +151,10 @@ export function Scene() {
         <>
           <RemotePlayers />
           <RemotePets />
+          <RemoteBeasts />
           <Player />
           <MyPet />
+          <MyBeast />
         </>
       )}
       <CameraRig />

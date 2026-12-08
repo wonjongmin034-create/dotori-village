@@ -122,7 +122,7 @@ export function RaidHud() {
                     </i>
                   ) : null
                 })()}
-                {jobIcon(peers.get(n)?.avatar.jb)}
+                {jobIcon(peers.get(n)?.avatar.jb, peers.get(n)?.avatar.j2)}
                 {n}
               </span>
             ))}
