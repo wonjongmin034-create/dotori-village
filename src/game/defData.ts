@@ -20,7 +20,7 @@ export const DEF_ROOMS = 9
 export const DEF_MIN = 2
 export const DEF_MAX = 4
 export const DEF_DAILY = 10 // 하루 입장(전투 시작) 횟수
-export const DEF_STAGES = 9
+export const DEF_STAGES = 10
 // 8단계부터는 "어려운 단계" — 아래 규칙이 더해진다 (학생들이 쉽게 못 깨게)
 //  · 들어가려면: 앞 단계를 ★3 으로 깨야 하고, 모두 직업 무기가 영웅(4단계) 이상
 //  · 문제: 더 어려운 문제 · 제한 시간이 짧다 · 탑 짓기 문제를 틀리면 그 자리에 잠깐 못 짓는다
@@ -40,6 +40,9 @@ export const RAID_STUN_S = 3
 export const STEAL = 20 // 엽전 도깨비가 나무에 닿으면 한 사람마다 훔쳐 가는 돈
 export const SEAL_R = 3.4 // 부적 요괴가 부적을 붙이는 거리
 export const SEAL_S = 3 // 부적이 탑을 멈추게 하는 시간(초)
+export const GROW_RATE = 0.06 // 그슨대: 1초마다 체력이 이만큼(6%) 커진다
+export const GROW_MAX = 2.5 // 그슨대: 처음 체력의 이 배까지
+export const SUMMON_S = 6 // 하늘로 오른 천년 이무기가 졸개를 불러내는 간격(초)
 export const UNSEAL_R = 1.5 // 대장간은 수리 범위보다 이만큼 더 멀리 있는 탑의 부적도 떼어 낸다
 export const CLONE_HP = 0.3 // 구미호 분신 하나의 체력 (본체 최대 체력 대비)
 export const DEF_WAVES = 10
@@ -62,7 +65,8 @@ export const OWNER_SHARE = 0.7 // 잡은 탑 주인 몫
    · 6단계: 세 굴 + 위 굴의 길이 아주 짧다, 유령이 나온다
    · 7단계: 네 모서리 굴, 나무는 한가운데 — 사방에서 몰려온다, 방패 기사가 나온다
    · 8단계: 강나루 다리 — 강 위엔 못 짓는다, 엽전 도깨비 · 땅굴 두더지
-   · 9단계: 안개 산성길 — 세 굴의 길이 결전 지점에서 모인다, 부적 요괴 · 꼬리 구미호 */
+   · 9단계: 안개 산성길 — 세 굴의 길이 결전 지점에서 모인다, 부적 요괴 · 꼬리 구미호
+   · 10단계: 신령산 꼭대기 — 네 굴에서 바람개비처럼 돌아 한가운데 나무로, 그슨대 · 천년 이무기(마지막 보스) */
 export type Pt = [number, number]
 type Seg = { a: Pt; b: Pt; len: number }
 export type Lane = { pts: Pt[]; segs: Seg[]; len: number }
@@ -408,6 +412,55 @@ export const DEF_MAPS: DefMap[] = [
       [3, 5], [-3.5, 7.8], [2.5, 8],
     ],
   },
+  {
+    id: 10,
+    tip: '신령산 꼭대기! 동서남북 네 굴에서 바람개비처럼 돌아 들어와 한가운데 신령나무로 몰려와요. 점점 커지는 그슨대와 마지막 보스 천년 이무기가 나와요.',
+    lanes: [
+      lane([
+        [-13.5, 0],
+        [-10.5, 0],
+        [-10.5, -6],
+        [-5, -6],
+        [-5, 0],
+        [-1.3, 0],
+      ]),
+      lane([
+        [12.5, 0],
+        [9.5, 0],
+        [9.5, 6],
+        [4, 6],
+        [4, 0],
+        [0.3, 0],
+      ]),
+      lane([
+        [-0.5, -8.4],
+        [-0.5, -7.5],
+        [6, -7.5],
+        [6, -3],
+        [-0.5, -3],
+        [-0.5, -0.8],
+      ]),
+      lane([
+        [-0.5, 8.4],
+        [-0.5, 7.5],
+        [-7, 7.5],
+        [-7, 3],
+        [-0.5, 3],
+        [-0.5, 0.8],
+      ]),
+    ],
+    tree: [-0.5, 0],
+    dens: [
+      { p: [-15.2, 0], rot: 0 },
+      { p: [14.2, 0], rot: Math.PI },
+      { p: [-0.5, -10.1], rot: -Math.PI / 2 },
+      { p: [-0.5, 10.1], rot: Math.PI / 2 },
+    ],
+    spots: [
+      [-7.75, -3], [6.75, 3], [2.75, -5.25], [-3.75, 5.25], [-2.75, -4.5], [1.75, 4.5], [6.5, -0.8], [-8, 0.8],
+      [-7, -9.3], [-3.5, -9.3], [-13, -4], [3.5, -10], [10, -5.5], [12.5, 4], [6.5, 9.3], [2.5, 9.3], [-10.5, 4.5],
+    ],
+  },
 ]
 export const mapOf = (stage: number) => DEF_MAPS[Math.max(1, Math.min(DEF_MAPS.length, Math.round(stage) || 1)) - 1]
 
@@ -542,7 +595,7 @@ export const evolveCost = (kind: TowerKind, tier: number, job: string | null) =>
   tier >= MAX_TOWER_TIER ? null : Math.round(EVOLVE_COST[tier + 1] * (job === kind ? SPEC_DISCOUNT : 1))
 
 /* ---------- 몬스터 ---------- */
-export type MonKind = 'slime' | 'bat' | 'turtle' | 'fox' | 'goblin' | 'bomb' | 'blob' | 'king' | 'golem' | 'shaman' | 'drake' | 'ghost' | 'knight' | 'thief' | 'mole' | 'charm' | 'gumiho'
+export type MonKind = 'slime' | 'bat' | 'turtle' | 'fox' | 'goblin' | 'bomb' | 'blob' | 'king' | 'golem' | 'shaman' | 'drake' | 'ghost' | 'knight' | 'thief' | 'mole' | 'charm' | 'gumiho' | 'gseundae' | 'imugi'
 export type MonDef = {
   kind: MonKind
   name: string
@@ -565,6 +618,8 @@ export type MonDef = {
   burrow?: [number, number] // 땅 위로 이만큼 걷고 → 땅속으로 이만큼 숨어 간다 (길 위 거리). 숨은 동안은 아무 탑도 못 때린다
   seal?: [number, number, number] // 부적: [닿는 거리, 몇 초마다, 몇 초 동안] 가까운 탑 하나를 멈추게 한다
   clone?: number // 체력이 절반이 되면 분신을 이만큼 만든다 (분신은 다시 갈라지지 않는다)
+  grow?: [number, number] // 그슨대: [1초마다 커지는 비율, 최대 배율] — 살아 있는 동안 체력·몸집이 점점 커진다
+  fly?: boolean // 천년 이무기: 체력이 절반이 되면 하늘로 날아오른다 (그때부터 하늘 몬스터 · 졸개를 불러낸다)
   hint: string
 }
 export const MONSTERS: Record<MonKind, MonDef> = {
@@ -584,11 +639,13 @@ export const MONSTERS: Record<MonKind, MonDef> = {
   mole: { kind: 'mole', name: '땅굴 두더지', emoji: '🕳️', hp: 60, spd: 1.5, gold: 14, leak: 2, armor: 0.5, pierce: ['axe', 'spear'], burrow: [4, 3], hint: '길 중간중간 땅속으로 숨어요 — 숨은 동안은 아무 탑도 못 때려요. 튀어나오는 자리에 🪓 투석기·🔱 창 함정을 두면 단단한 털가죽도 뚫어요' },
   charm: { kind: 'charm', name: '부적 요괴', emoji: '📜', hp: 50, spd: 1.3, gold: 16, leak: 2, seal: [SEAL_R, 5, SEAL_S], hint: `가까운 탑에 부적을 붙여 ${SEAL_S}초 동안 멈추게 해요 — 🔨 대장간 곁의 탑은 부적을 금방 떼어 내고, 🗡️ 검사 초소가 있으면 부적을 대신 맞아 줘요` },
   gumiho: { kind: 'gumiho', name: '꼬리 구미호', emoji: '🌕', hp: 80, spd: 1.8, gold: 22, leak: 2, evasive: 0.25, weak: ['staff', 1.6], clone: 2, hint: '체력이 절반이 되면 분신 둘로 갈라져요 (분신은 약하지만 셋이 함께 와요). 화살·돌은 가끔 빗나가요 — 🪄 마법탑이 한꺼번에 쓸고 1.6배로 맞혀요' },
+  gseundae: { kind: 'gseundae', name: '그슨대', emoji: '🌑', hp: 70, spd: 1.0, gold: 22, leak: 3, grow: [GROW_RATE, GROW_MAX], weak: ['axe', 1.8], hint: `살아 있는 동안 몸집과 체력이 점점 커져요 (최대 ${GROW_MAX}배)! 작을 때 빨리 잡아요 — 🪓 투석기가 먼저 노리고 1.8배로 맞혀요` },
+  imugi: { kind: 'imugi', name: '천년 이무기', emoji: '🐍', hp: 700, spd: 0.55, gold: 150, leak: 6, armor: 0.5, pierce: ['axe', 'bow', 'spear'], fly: true, hint: `마지막 보스! 처음엔 땅으로 기어 와요 (🪓 투석기·🏹 궁수탑·🔱 창 함정이 비늘을 뚫어요). 체력이 절반이 되면 하늘로 날아올라 🏹 궁수탑·🪄 마법탑만 맞힐 수 있고, ${SUMMON_S}초마다 졸개를 불러내요` },
   king: { kind: 'king', name: '몬스터 대왕', emoji: '👑', hp: 450, spd: 0.6, gold: 100, leak: 5, armor: 0.5, hint: '우두머리! 탑은 본체만체 곧장 나무로 가요 — 놓치면 생명이 절반이나 깎여요. 다 함께!' },
 }
 
 /* ---------- 단계 · 웨이브 ---------- */
-export type StageDef = { id: number; name: string; hpMult: number; reward: [number, number, number] } // ★1·★2·★3 처음 달성 보상
+export type StageDef = { id: number; name: string; hpMult: number; reward: [number, number, number]; prep?: number } // ★1·★2·★3 처음 달성 보상 · prep: 첫 웨이브 전 준비 시간(ms, 없으면 PREP_MS)
 export const DEF_STAGE_LIST: StageDef[] = [
   { id: 1, name: '들판 오솔길', hpMult: 1, reward: [30, 20, 30] },
   { id: 2, name: '갈림길 숲', hpMult: 1.5, reward: [40, 30, 40] },
@@ -599,6 +656,7 @@ export const DEF_STAGE_LIST: StageDef[] = [
   { id: 7, name: '사방 요새', hpMult: 2.45, reward: [120, 90, 150] }, // 직업 탑을 각성(영웅 무기)까지 키워야 잘 깨진다
   { id: 8, name: '강나루 다리', hpMult: 3.4, reward: [150, 110, 180] },
   { id: 9, name: '안개 산성길', hpMult: 2.9, reward: [180, 130, 210] }, // 길이 한곳에 모이고 새 요괴가 세서 체력 배율은 8단계보다 낮게 (모의 시험: 강한 4명 팀 승 60% · ★3 15%)
+  { id: 10, name: '신령산 꼭대기', hpMult: 2.6, reward: [220, 160, 260], prep: 30_000 }, // 네 방향에서 한꺼번에 오니 처음 준비 시간을 넉넉히. 하늘 몬스터(새끼 용·박쥐·날아오른 이무기)를 막을 궁수탑을 사방에 두지 않으면 거의 못 깬다 (모의 시험: 잘 짠 팀 승 약 50%)
 ]
 export const defStage = (s: number) => DEF_STAGE_LIST[Math.max(1, Math.min(DEF_STAGES, s)) - 1]
 // 남은 나무 체력 → 별
@@ -620,10 +678,12 @@ export function waveOf(stage: number, w: number): Spawn[] {
     if (s >= 7) list.push(['knight', 1, 3])
     if (s >= 8) list.push(['thief', 3, 0.9], ['mole', 2, 2])
     if (s >= 9) list.push(['charm', 2, 2], ['gumiho', 1, 2])
+    if (s >= 10) list.push(['gseundae', 2, 2.5])
     return list
   }
   if (w === 10) {
-    list.push(['blob', 6, 0.8], ['king', 1 + (s >= 3 ? 1 : 0) + (s >= 5 ? 1 : 0), 4], ['turtle', 2 + h, 1.5], ['bat', 4 + k, 0.5])
+    // 10단계 마지막 웨이브: 대왕은 하나만, 대신 천년 이무기
+    list.push(['blob', 6, 0.8], ['king', s >= 10 ? 1 : 1 + (s >= 3 ? 1 : 0) + (s >= 5 ? 1 : 0), 4], ['turtle', 2 + h, 1.5], ['bat', 4 + k, 0.5])
     if (s >= 2) list.push(['golem', 1 + h, 1.8])
     if (s >= 3) list.push(['shaman', c - 2, 2])
     if (s >= 4) list.push(['drake', c - 2, 1.6])
@@ -631,6 +691,7 @@ export function waveOf(stage: number, w: number): Spawn[] {
     if (s >= 7) list.push(['knight', 2, 2.6])
     if (s >= 8) list.push(['thief', 4, 0.8], ['mole', 3, 1.8])
     if (s >= 9) list.push(['charm', 3, 1.8], ['gumiho', 2, 2])
+    if (s >= 10) list.push(['gseundae', 3, 2], ['imugi', 1, 1])
     return list
   }
   list.push(['slime', 6 + w * 2 + k, 0.7])
@@ -650,6 +711,7 @@ export function waveOf(stage: number, w: number): Spawn[] {
   if (s >= 8 && w >= 3) list.push(['mole', 1 + Math.floor(w / 4), 2])
   if (s >= 9 && w >= 2) list.push(['charm', 1 + Math.floor(w / 4), 2.2])
   if (s >= 9 && w >= 3) list.push(['gumiho', 1 + Math.floor(w / 5), 2.5])
+  if (s >= 10 && w >= 3) list.push(['gseundae', 1 + Math.floor(w / 4), 3])
   return list
 }
 // 사람 수에 따른 몬스터 체력 (2명이어도 깰 수 있게)

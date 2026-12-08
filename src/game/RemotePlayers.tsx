@@ -207,8 +207,10 @@ function RemoteFigure({ name, simple }: { name: string; simple: boolean }) {
           {(() => {
             const t = titleOf(Math.round(Number(peer?.avatar.tt) || 0))
             const r = raidTitleOf(Math.round(Number(peer?.avatar.rt) || 0))
+            const dm = Number(peer?.avatar.dt) === 1
             return (
               <>
+                {dm && <i className="tt hall-tt">신령산 수호자</i>}
                 {r && (
                   <i className="tt" style={{ background: r.color }}>
                     {r.text}

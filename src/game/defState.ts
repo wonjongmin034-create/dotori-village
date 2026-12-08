@@ -16,6 +16,7 @@ import {
   RAID_STUN_S,
   CLONE_HP,
   UNSEAL_R,
+  SUMMON_S,
   RAID_WAVES,
   UNLOCK_WT,
   isHard,
@@ -47,6 +48,7 @@ import {
   evolveCost,
   lanePos,
   mapOf,
+  defStage,
   type DefMap,
   waveHpMult,
   waveOf,
@@ -64,8 +66,8 @@ export type DefMember = { n: string; jb: string | null; cl: number; tl: number; 
 export type DefSt = 'prep' | 'wave' | 'break' | 'won' | 'lost' | 'aborted'
 // 탑: [id, 빈 터 번호, 종류, 단계, 갈림길(0·1·2), 주인, 체력 %, 전문가(1/0), 완벽 시공(1/0), 부적에 묶임(1/0)]
 export type TowerRow = [number, number, TowerKind, number, number, string, number, number, number, number]
-// 몬스터: [id, 종류, 길 위 거리, 체력 %, 상태(1 느림 · 2 붙잡힘 · 4 불탐 · 8 중독 · 16 기절 · 32 공격 중 · 64 땅속 · 128 분신), 길 번호]
-export type MonRow = [number, MonKind, number, number, number, number]
+// 몬스터: [id, 종류, 길 위 거리, 체력 %, 상태(1 느림 · 2 붙잡힘 · 4 불탐 · 8 중독 · 16 기절 · 32 공격 중 · 64 땅속 · 128 분신 · 256 하늘로 오름), 길 번호, 몸집 배율(그슨대)]
+export type MonRow = [number, MonKind, number, number, number, number, number?]
 export type Snap = {
   gid: number
   host: string
@@ -235,7 +237,8 @@ type Mon = {
   stunUntil: number
   target: number // 공격 중인 탑 id (-1 없음)
   lastBy: number // 마지막으로 때린 탑 id
-  cl: number // 구미호: 0 아직 안 갈라짐 · 1 갈라진 본체 · 2 분신
+  cl: number // 구미호: 0 아직 안 갈라짐 · 1 갈라진 본체 · 2 분신 / 이무기: 1 하늘로 오름
+  max0: number // 처음 최대 체력 (그슨대가 얼마나 커졌나)
   sealCd: number // 부적 요괴: 다음 부적까지 남은 초
 }
 type Pending = { n: string; why: 'build' | 'box' | 'emq'; spot: number; kind: TowerKind; cost: number; q: DefQ; at: number }
@@ -284,7 +287,7 @@ class Sim {
       this.gold[n] = START_GOLD + (stage - 1) * STAGE_GOLD
       this.kills[n] = 0
     }
-    this.phaseEnd = PREP_MS / 1000
+    this.phaseEnd = (defStage(stage).prep ?? PREP_MS) / 1000
   }
 
   snapBase() {
@@ -308,9 +311,10 @@ class Sim {
         m.kind,
         Math.round(m.d * 10) / 10,
         Math.max(0, Math.round((m.hp / m.max) * 100)),
-        (m.slowUntil > this.t ? 1 : 0) | (m.holdUntil > this.t ? 2 : 0) | (m.burnUntil > this.t ? 4 : 0) | (m.poisonUntil > this.t ? 8 : 0) | (m.stunUntil > this.t ? 16 : 0) | (m.target >= 0 ? 32 : 0) | (this.under(m) ? 64 : 0) | (m.cl === 2 ? 128 : 0),
+        (m.slowUntil > this.t ? 1 : 0) | (m.holdUntil > this.t ? 2 : 0) | (m.burnUntil > this.t ? 4 : 0) | (m.poisonUntil > this.t ? 8 : 0) | (m.stunUntil > this.t ? 16 : 0) | (m.target >= 0 ? 32 : 0) | (this.under(m) ? 64 : 0) | (m.cl === 2 ? 128 : 0) | (this.flying(m) ? 256 : 0),
         m.l,
-      ]),
+        ...(MONSTERS[m.kind].grow ? [Math.round(Math.sqrt(m.max / m.max0) * 100) / 100] : []),
+      ] as MonRow),
       shots: this.shots.slice(-30),
       lock: [...this.locks].filter(([, until]) => until > this.t).map(([sp]) => sp),
       booms: this.booms.slice(-12),
@@ -350,6 +354,12 @@ class Sim {
     return m.d % (b[0] + b[1]) >= b[0]
   }
 
+  // 하늘에 있나 (박쥐 · 새끼 용 · 하늘로 오른 이무기)
+  flying(m: Mon) {
+    const d = MONSTERS[m.kind]
+    return !!d.air || (!!d.fly && m.cl === 1)
+  }
+
   // 몬스터 위치 · 남은 거리
   pos(m: Mon) {
     return lanePos(this.map.lanes[m.l] ?? this.map.lanes[0], m.d)
@@ -363,8 +373,8 @@ class Sim {
     // 길이 여러 갈래면 번갈아 나온다
     const l = lane >= 0 ? lane : this.laneTurn++ % this.map.lanes.length
     const hp = Math.round(def.hp * waveHpMult(this.stage, Math.max(1, this.wave)) * hpScale * TEAM_HP[Math.min(4, this.members.length)])
-    this.mons.push({ id: this.nextId++, kind, hs: hp / def.hp, l, d, hp, max: hp, slowUntil: 0, slowF: 1, holdUntil: 0, burnUntil: 0, burnDps: 0, poisonUntil: 0, poisonDps: 0, stunUntil: 0, target: -1, lastBy: -1, cl: 0, sealCd: 2 })
-    if (kind === 'king' && this.kingWave !== this.wave) {
+    this.mons.push({ id: this.nextId++, kind, hs: hp / def.hp, l, d, hp, max: hp, slowUntil: 0, slowF: 1, holdUntil: 0, burnUntil: 0, burnDps: 0, poisonUntil: 0, poisonDps: 0, stunUntil: 0, target: -1, lastBy: -1, cl: 0, sealCd: 2, max0: hp })
+    if ((kind === 'king' || kind === 'imugi') && this.kingWave !== this.wave) {
       this.kingWave = this.wave
       this.startEmergency('king')
     }
@@ -438,7 +448,16 @@ class Sim {
     m.hp -= dmg
     if (by) m.lastBy = by.id
     if (m.hp <= 0) this.kill(m)
-    else if (m.cl === 0 && MONSTERS[m.kind].clone && m.hp <= m.max / 2) this.splitClones(m)
+    else if (m.cl === 0 && m.hp <= m.max / 2) {
+      if (MONSTERS[m.kind].clone) this.splitClones(m)
+      else if (MONSTERS[m.kind].fly) {
+        m.cl = 1
+        m.sealCd = 1.5
+        m.holdUntil = 0
+        this.booms.push([...this.pos(m), 2])
+        note(`🐉 천년 이무기가 하늘로 날아올랐어요! 이제 🏹 궁수탑·🪄 마법탑만 맞힐 수 있고, ${SUMMON_S}초마다 졸개를 불러내요`)
+      }
+    }
   }
 
   // 꼬리 구미호: 체력이 절반이 되면 분신이 갈라져 나온다
@@ -526,6 +545,24 @@ class Sim {
         this.booms.push([...this.pos(m), 0.8])
       }
     }
+    // 그슨대: 살아 있는 동안 점점 커진다 · 하늘로 오른 이무기: 몇 초마다 졸개를 불러낸다
+    for (const m of [...this.mons]) {
+      if (m.hp <= 0) continue
+      const def = MONSTERS[m.kind]
+      if (def.grow && m.stunUntil <= t && m.max < m.max0 * def.grow[1]) {
+        const k = Math.min(1 + def.grow[0] * dt, (m.max0 * def.grow[1]) / m.max)
+        m.max *= k
+        m.hp *= k
+      }
+      if (def.fly && m.cl === 1) {
+        m.sealCd -= dt
+        if (m.sealCd <= 0) {
+          m.sealCd = SUMMON_S
+          for (const [i, kind] of (['fox', 'bat', 'fox'] as MonKind[]).entries()) this.spawn(kind, Math.max(0, m.d - 0.8 - i * 0.7), 1, m.l)
+          this.booms.push([...this.pos(m), 1.2])
+        }
+      }
+    }
     // 부적 요괴: 몇 초마다 가까운 탑 하나에 부적을 붙여 멈추게 한다 (검사 초소가 대신 맞는다)
     for (const m of this.mons) {
       const seal = MONSTERS[m.kind].seal
@@ -598,8 +635,7 @@ class Sim {
       let best: Mon | null = null
       for (const m of this.mons) {
         if (m.hp <= 0 || this.under(m)) continue
-        const air = MONSTERS[m.kind].air
-        if (air && s.air <= 0) continue
+        if (this.flying(m) && s.air <= 0) continue
         const [mx, mz] = this.pos(m)
         // 나를 때리고 있는 몬스터는 사거리 밖이어도 되받아친다 (끌려온 고블린과 끝없이 버티는 일 막기)
         if (Math.hypot(mx - sx, mz - sz) > s.range && m.target !== x.id) continue
@@ -617,7 +653,7 @@ class Sim {
         const md = MONSTERS[m.kind]
         if (md.evasive && !def.melee && Math.random() < md.evasive) return
         let d = s.dmg * bonus * mult
-        if (md.air) d *= s.air
+        if (this.flying(m)) d *= s.air
         const pierce = (md.pierce ?? ['axe']).includes(x.kind)
         if (md.armor && !pierce) d *= md.armor
         if (md.armor && pierce) d *= s.spec
@@ -634,7 +670,7 @@ class Sim {
           m.slowF = 0.55
         }
         if (x.kind === 'spear') {
-          m.holdUntil = this.t + s.hold * (m.kind === 'king' ? 0.4 : 1)
+          m.holdUntil = this.t + s.hold * (m.kind === 'king' || m.kind === 'imugi' ? 0.4 : 1)
           if (x.br === 1) {
             m.poisonUntil = this.t + 4
             m.poisonDps = Math.max(m.poisonDps, s.dmg * 0.3)
@@ -646,7 +682,7 @@ class Sim {
         this.booms.push([bx, bz, s.splash])
         for (const m of this.mons) {
           if (m.hp <= 0 || this.under(m)) continue
-          if (MONSTERS[m.kind].air && s.air <= 0) continue
+          if (this.flying(m) && s.air <= 0) continue
           const [mx, mz] = this.pos(m)
           if (Math.hypot(mx - bx, mz - bz) <= s.splash) hitOne(m, m === best ? 1 : 0.7)
         }

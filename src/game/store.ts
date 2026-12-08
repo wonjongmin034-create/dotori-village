@@ -24,7 +24,7 @@ import {
   farmLimit,
 } from './economy'
 import { BOSS_DAILY } from './bossData'
-import { DEF_DAILY, HARD_STAGE, defStage } from './defData'
+import { DEF_DAILY, DEF_STAGES, HARD_STAGE, defStage } from './defData'
 import { STAGE_COUNT, TOWER_DAILY, towerStage } from './towerData'
 import { RAID_REWARD_CLEAR, RAID_REWARD_MVP, RAID_REWARD_PHASE, RAID_REWARD_PHASE_MAX, raidTitleOf } from './raidData'
 import { dailySet, type Question } from './questions'
@@ -133,13 +133,18 @@ export const bossLeftOf = (t: BossTry | null | undefined): number =>
 // 요괴 굴 기록 — best: 깬 가장 높은 단계, day/n: 오늘 쓴 입장권, log: 최근 도전 기록 (선생님이 볼 수 있게)
 export type TowerLog = { t: number; s: number; r: 'dead' | 'quiz' | 'clear'; ok?: boolean[]; sec?: number[] }
 export type TowerData = { best: number; day: string; n: number; log: TowerLog[] }
-// 수비대 기록 — st: 단계별로 받은 별(0~3), day/n: 오늘 쓴 입장, gid: 마지막으로 센 전투
-export type DefData = { st: number[]; day: string; n: number; gid: number }
+// 수비대 기록 — st: 단계별로 받은 별(0~3), day/n: 오늘 쓴 입장, gid: 마지막으로 센 전투,
+//  top: 마지막 단계를 처음 깬 때와 그때 함께한 팀 (게시판 '수호자' 칸 · 칭호)
+export type DefData = { st: number[]; day: string; n: number; gid: number; top?: { at: string; team: string[] } }
 export const defOf = (items: PlacedItem[]): DefData => {
   const d = items.find((i) => i.type === 'house')?.def
   const st = Array.isArray(d?.st) ? d!.st.map((v) => Math.max(0, Math.min(3, Math.round(Number(v) || 0)))) : []
-  return { st, day: typeof d?.day === 'string' ? d.day : '', n: Math.max(0, Number(d?.n) || 0), gid: Math.max(0, Number(d?.gid) || 0) }
+  const t = d?.top
+  const top = t && typeof t.at === 'string' && Array.isArray(t.team) ? { at: t.at, team: t.team.filter((x) => typeof x === 'string').slice(0, 4) } : undefined
+  return { st, day: typeof d?.day === 'string' ? d.day : '', n: Math.max(0, Number(d?.n) || 0), gid: Math.max(0, Number(d?.gid) || 0), ...(top ? { top } : {}) }
 }
+// 마지막 단계를 깼나 ('신령산 수호자' 칭호)
+export const defMasterOf = (d: DefData): boolean => (d.st[DEF_STAGES - 1] ?? 0) >= 1
 export const defLeftOf = (d: DefData): number => Math.max(0, DEF_DAILY - (d.day === dateKey() ? d.n : 0))
 // 깬 단계 수 — 어려운 단계(HARD_STAGE~)를 열려면 그 앞 단계를 ★3 으로 깨야 한다
 export const defClearedOf = (d: DefData): number => {
@@ -485,7 +490,7 @@ interface VillageState {
   markBossCleared: (stage: number) => void
   spendBossTry: (gid: number) => boolean
   spendDefTry: (gid: number) => void
-  defReward: (gid: number, stage: number, stars: number) => { coins: number; newStars: number }
+  defReward: (gid: number, stage: number, stars: number, team?: string[]) => { coins: number; newStars: number }
   spendTowerTry: () => void
   markNameChanged: () => void
   towerClear: (stage: number, log: TowerLog) => { first: boolean; reward: number }
@@ -685,7 +690,7 @@ export const useVillage = create<VillageState>((set, get) => {
     },
 
     // 수비 성공 — 그 단계에서 처음 받은 별만큼 엽전
-    defReward: (gid, stage, stars) => {
+    defReward: (gid, stage, stars, team) => {
       const { items, coins } = get()
       const d = defOf(items)
       const st = [...d.st]
@@ -696,7 +701,9 @@ export const useVillage = create<VillageState>((set, get) => {
       let gain = 0
       for (let k = before + 1; k <= stars; k++) gain += rw[k - 1]
       st[stage - 1] = stars
-      commit(items.map((i) => (i.type === 'house' ? { ...i, def: { ...d, st } } : i)), coins + gain)
+      // 마지막 단계를 처음 깼으면 그때의 팀을 남긴다 (게시판 '수호자' 칸)
+      const top = d.top ?? (stage >= DEF_STAGES && stars >= 1 && team?.length ? { at: new Date().toISOString(), team: team.slice(0, 4) } : undefined)
+      commit(items.map((i) => (i.type === 'house' ? { ...i, def: { ...d, st, ...(top ? { top } : {}) } } : i)), coins + gain)
       void gid
       return { coins: gain, newStars: stars - before }
     },

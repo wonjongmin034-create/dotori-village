@@ -4,7 +4,7 @@ import { nextDefRoom } from './defense'
 import { DEF_MAX } from './defData'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import { useVillage, raidMvpActive, type RaidData } from './store'
+import { useVillage, raidMvpActive, defOf, defMasterOf, type PlacedItem, type RaidData } from './store'
 import { normalizeAvatar, viewAvatar, type Avatar } from './avatar'
 import { petView, type PetState } from './pets'
 import { playerPos, playerMotion } from './player-state'
@@ -471,7 +471,7 @@ export function sendEmote(e: string) {
 }
 
 // 친구들에게 보여 주는 내 모습 (탈 것에서 내렸으면 탈 것 없이)
-const liveAvatar = (s: { avatar: Avatar; rideOn: boolean; pet: PetState | null; tower: { best: number }; raid: RaidData; job: { f: string } | null }): Avatar => ({ ...viewAvatar(s.avatar, s.rideOn), pet: petView(s.pet), tt: s.tower.best, rt: s.raid.clears, rm: raidMvpActive(s.raid) ? 1 : 0, jb: s.job?.f ?? null })
+const liveAvatar = (s: { avatar: Avatar; rideOn: boolean; pet: PetState | null; tower: { best: number }; raid: RaidData; job: { f: string } | null; items: PlacedItem[] }): Avatar => ({ ...viewAvatar(s.avatar, s.rideOn), pet: petView(s.pet), tt: s.tower.best, rt: s.raid.clears, rm: raidMvpActive(s.raid) ? 1 : 0, jb: s.job?.f ?? null, dt: defMasterOf(defOf(s.items)) ? 1 : 0 })
 
 // 지난주 오목왕 명단이 갱신되면, 방에 있는 친구들의 오목왕 모자를 다시 확인한다
 useOmokStats.subscribe((s, prev) => {

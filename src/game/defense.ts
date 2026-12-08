@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { useVillage, defOf, defLeftOf, defClearedOf } from './store'
 import { isClosed, CLOSED_TEXT } from './control'
 import { onDefEnd, onDefStart, setDefMe, useDef } from './defState'
-import { DEF_DAILY, DEF_MIN, starsFor } from './defData'
+import { DEF_DAILY, DEF_MIN, starsFor, DEF_STAGES } from './defData'
 
 // 신령나무 수호전 방 들어가고 나오기 (보스방과 같은 방식)
 
@@ -52,9 +52,10 @@ onDefEnd((snap) => {
   let note = ''
   if (won && snap.members.length < DEF_MIN) note = '혼자 하는 연습이라 별·엽전은 없어요'
   else if (won) {
-    const r = useVillage.getState().defReward(snap.gid, snap.stage, stars)
+    const r = useVillage.getState().defReward(snap.gid, snap.stage, stars, snap.members)
     coins = r.coins
     note = r.newStars > 0 ? `새로 받은 별 ${r.newStars}개! +${coins} 엽전` : '이미 받은 별이라 엽전은 없어요 — 더 많은 별에 도전해요!'
+    if (snap.stage >= DEF_STAGES && r.newStars > 0 && r.newStars === stars) note += ' · 🏆 신령산 수호자 칭호를 받았어요! 게시판 수호자 칸에 우리 팀 이름이 올라가요'
   } else note = snap.st === 'aborted' ? '수비가 멈췄어요' : '신령나무가 쓰러졌어요… 다시 도전해요!'
   useDef.setState({ result: { gid: snap.gid, won, stage: snap.stage, stars, coins, note } })
   const s = useVillage.getState()

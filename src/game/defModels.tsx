@@ -1202,6 +1202,164 @@ export function MeetMark() {
   )
 }
 
+// 그슨대: 키 큰 검은 그림자 요괴 — 희미하게 빛나는 눈, 땅까지 늘어진 긴 팔, 너덜너덜한 옷자락. 살아 있을수록 커진다
+function Gseundae({ anim }: { anim: MonAnim }) {
+  const g = useRef<THREE.Group>(null)
+  const arms = useRef<THREE.Group>(null)
+  const smoke = useRef<THREE.Group>(null)
+  useFrame((s) => {
+    const t = s.clock.elapsedTime + anim.phase * 0.1
+    if (g.current) g.current.rotation.z = Math.sin(t * 1.6) * 0.05
+    if (arms.current) arms.current.rotation.x = Math.sin(anim.phase * 0.5) * 0.15
+    if (smoke.current) {
+      smoke.current.rotation.y = t * 0.8
+      smoke.current.position.y = 1.9 + ((t * 0.3) % 0.4)
+    }
+  })
+  const D = '#2b2340'
+  const D2 = '#4a3d70'
+  return (
+    <group ref={g}>
+      {/* 몸통 (아래로 넓어지는 그림자 옷) */}
+      <Cyl p={[0, 0.78, 0]} r={0.42} r2={0.17} h={1.3} c={D} seg={10} />
+      <Cyl p={[0, 0.5, 0]} r={0.36} r2={0.3} h={0.08} c="#6b4fb0" seg={10} />
+      {Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * PI * 2
+        return <Cone key={i} p={[Math.cos(a) * 0.36, 0.08, Math.sin(a) * 0.36]} r={0.1} h={0.26} c={D2} seg={4} rot={[PI, 0, 0]} />
+      })}
+      {/* 머리 */}
+      <Ball p={[0, 1.62, 0.02]} r={0.28} s={[1, 1.15, 1]} c={D} />
+      {/* 빛나는 눈 · 씩 웃는 입 */}
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 0.11, 1.68, 0.25]} rotation={[0, 0, s * -0.35]} scale={[1.3, 0.6, 0.4]}>
+          <sphereGeometry args={[0.08, 12, 8]} />
+          <meshBasicMaterial color="#ffe14a" />
+        </mesh>
+      ))}
+      <mesh position={[0, 1.5, 0.27]} scale={[2.2, 0.55, 0.3]}>
+        <sphereGeometry args={[0.06, 12, 8]} />
+        <meshBasicMaterial color="#7a2a3a" />
+      </mesh>
+      {[-0.06, 0, 0.06].map((x, i) => (
+        <Cone key={i} p={[x, 1.53, 0.29]} r={0.018} h={0.05} c="#ffffff" seg={4} rot={[PI, 0, 0]} />
+      ))}
+      {/* 보랏빛 그림자 기운 */}
+      <mesh position={[0, 0.04, 0]} rotation={[-PI / 2, 0, 0]}>
+        <ringGeometry args={[0.45, 0.7, 24]} />
+        <meshBasicMaterial color="#8a5cff" transparent opacity={0.45} depthWrite={false} />
+      </mesh>
+      {/* 땅까지 늘어진 긴 팔 */}
+      <group ref={arms} position={[0, 1.25, 0]}>
+        {[-1, 1].map((s) => (
+          <group key={s} position={[s * 0.3, 0, 0]} rotation={[0, 0, s * 0.18]}>
+            <Cyl p={[0, -0.5, 0.05]} r={0.05} h={1.0} c={D2} seg={6} />
+            <Ball p={[0, -1.02, 0.06]} r={0.08} s={[1, 1.3, 1]} c={D} />
+          </group>
+        ))}
+      </group>
+      {/* 머리 위로 피어오르는 그림자 연기 */}
+      <group ref={smoke} position={[0, 1.9, 0]}>
+        {[0, 1, 2].map((i) => (
+          <mesh key={i} position={[Math.cos(i * 2.1) * 0.2, i * 0.12, Math.sin(i * 2.1) * 0.2]}>
+            <sphereGeometry args={[0.1 - i * 0.02, 8, 6]} />
+            <meshBasicMaterial color="#4b3f6e" transparent opacity={0.5} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  )
+}
+
+// 천년 이무기: 용이 되지 못한 큰 뱀 — 짙은 청록 비늘, 밝은 배, 작은 뿔 혹, 노란 눈, 긴 수염, 앞에 떠 있는 여의주
+const IMUGI_N = 13
+function Imugi({ anim }: { anim: MonAnim }) {
+  const segs = useRef<THREE.Group>(null)
+  const pearl = useRef<THREE.Group>(null)
+  useFrame((s) => {
+    const t = s.clock.elapsedTime
+    if (segs.current)
+      segs.current.children.forEach((c, i) => {
+        c.position.x = Math.sin(anim.phase * 0.35 - i * 0.55) * 0.16 * Math.min(1, i / 3)
+        c.position.y = 0.3 + Math.max(0, Math.sin(anim.phase * 0.35 - i * 0.55 + 1)) * 0.06
+      })
+    if (pearl.current) {
+      pearl.current.position.y = 0.75 + Math.sin(t * 2.5) * 0.08
+      pearl.current.rotation.y = t
+    }
+  })
+  const SC = '#2f6b5e'
+  const SC2 = '#3f8a77'
+  const BELLY = '#d8e6b8'
+  return (
+    <group>
+      {/* 몸통 마디 (꼬리 쪽으로 가늘어진다) */}
+      <group ref={segs}>
+        {Array.from({ length: IMUGI_N }, (_, i) => {
+          const r = 0.27 - i * 0.016
+          return (
+            <group key={i} position={[0, 0.3, 0.15 - i * 0.19]}>
+              <Ball p={[0, 0, 0]} r={r} s={[1, 0.9, 1.15]} c={i % 2 ? SC : SC2} />
+              <Ball p={[0, -r * 0.35, 0]} r={r * 0.8} s={[1, 0.55, 1.1]} c={BELLY} />
+              {i % 2 === 0 && i < IMUGI_N - 1 && <Cone p={[0, r * 0.95, 0]} r={0.05} h={0.14} c="#e2b13c" seg={4} />}
+            </group>
+          )
+        })}
+      </group>
+      {/* 머리 */}
+      <group position={[0, 0.42, 0.42]}>
+        <Ball p={[0, 0, 0]} r={0.27} s={[1, 0.85, 1.25]} c={SC2} />
+        <Ball p={[0, -0.06, 0.24]} r={0.17} s={[1, 0.7, 1.1]} c={SC} />
+        <Ball p={[0, -0.13, 0.2]} r={0.14} s={[1, 0.45, 1.1]} c={BELLY} />
+        {/* 콧구멍 */}
+        {[-1, 1].map((s) => (
+          <Ball key={'n' + s} p={[s * 0.06, -0.02, 0.41]} r={0.025} c="#1d3a33" seg={6} />
+        ))}
+        {/* 노란 눈 */}
+        {[-1, 1].map((s) => (
+          <group key={'e' + s} position={[s * 0.15, 0.08, 0.17]}>
+            <Ball p={[0, 0, 0]} r={0.065} c="#ffd23c" e="#ffb300" ei={0.5} seg={10} />
+            <Bx p={[0, 0, 0.055]} s={[0.022, 0.09, 0.02]} c="#1d1a16" />
+          </group>
+        ))}
+        {/* 작은 뿔 혹 */}
+        {[-1, 1].map((s) => (
+          <Cone key={'h' + s} p={[s * 0.12, 0.22, -0.05]} r={0.05} h={0.16} c="#e8dcc0" seg={6} rot={[-0.4, 0, s * -0.3]} />
+        ))}
+        {/* 긴 수염 */}
+        {[-1, 1].map((s) => (
+          <Cyl key={'w' + s} p={[s * 0.22, -0.08, 0.36]} r={0.012} h={0.42} c="#e8dcc0" seg={5} rot={[PI / 2 - 0.3, 0, s * -1.0]} />
+        ))}
+      </group>
+      {/* 여의주 */}
+      <group ref={pearl} position={[0, 0.75, 0.95]}>
+        <Ball p={[0, 0, 0]} r={0.12} c="#f5e7ff" e="#d9b8ff" ei={0.9} />
+        <Ring p={[0, 0, 0]} r={0.17} t={0.015} c="#ffd23c" e="#ffd23c" />
+      </group>
+    </group>
+  )
+}
+
+// 하늘로 오른 이무기 아래의 구름
+export function SkyCloud() {
+  const g = useRef<THREE.Group>(null)
+  useFrame((s) => {
+    if (g.current) g.current.rotation.y = s.clock.elapsedTime * 0.4
+  })
+  return (
+    <group ref={g} position={[0, -0.05, -0.6]}>
+      {[0, 1, 2, 3, 4].map((i) => {
+        const a = (i / 5) * PI * 2
+        return (
+          <mesh key={i} position={[Math.cos(a) * 0.45, 0, Math.sin(a) * 0.6]} scale={[1, 0.55, 1]}>
+            <sphereGeometry args={[0.32, 10, 8]} />
+            <meshBasicMaterial color="#f4f6fa" transparent opacity={0.85} depthWrite={false} />
+          </mesh>
+        )
+      })}
+    </group>
+  )
+}
+
 export function MonModel({ kind, anim }: { kind: MonKind; anim: MonAnim }) {
   switch (kind) {
     case 'slime':
@@ -1236,6 +1394,10 @@ export function MonModel({ kind, anim }: { kind: MonKind; anim: MonAnim }) {
       return <Charm anim={anim} />
     case 'gumiho':
       return <Gumiho anim={anim} />
+    case 'gseundae':
+      return <Gseundae anim={anim} />
+    case 'imugi':
+      return <Imugi anim={anim} />
     default:
       return <King anim={anim} />
   }

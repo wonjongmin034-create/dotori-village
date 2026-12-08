@@ -4,6 +4,7 @@ import { lunchFor, noSchoolReason, dateKey, dateLabel } from './lunch'
 import { useVillage } from './store'
 import { SheetViewer } from './SheetViewer'
 import { pdfUrl } from './sheets'
+import { DefHall } from './DefHall'
 
 // 앞으로 2주 안에서 급식 데이터가 있는 날들
 function upcomingLunchDays(
@@ -31,7 +32,7 @@ export function BoardPanel() {
   const close = useVillage((s) => s.closeFarm)
   const flash = useVillage((s) => s.flash)
 
-  const [tab, setTab] = useState<'hw' | 'lunch' | 'mission'>('hw')
+  const [tab, setTab] = useState<'hw' | 'lunch' | 'mission' | 'hall'>('hw')
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [viewFile, setViewFile] = useState(false)
@@ -93,7 +94,12 @@ export function BoardPanel() {
               🤝 미션
             </button>
           )}
+          <button type="button" className={tab === 'hall' ? 'on' : ''} onClick={() => setTab('hall')}>
+            🏆 수호자
+          </button>
         </div>
+
+        {tab === 'hall' && <DefHall />}
 
         {tab === 'mission' && mission && (
           <div className="mission-view">

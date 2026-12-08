@@ -26,6 +26,7 @@ import {
   LOCK_S,
   RAID_WAVES,
   isHard,
+  DEF_STAGES,
 } from './defData'
 import {
   active,
@@ -329,6 +330,7 @@ function Lobby({ room }: { room: number }) {
                 내 별 {stars(d.st[s.id - 1] ?? 0)} · 💰{s.reward.join('/')}
               </small>
               {hardLock && <small className="def-hard-need">🔥 {s.id - 1}단계 ★★★ · 모두 영웅 무기 필요</small>}
+              {s.id === DEF_STAGES && <small className="def-hard-need">🏆 깨면 '신령산 수호자' 칭호 · 게시판에 팀 이름</small>}
             </button>
           )
         })}

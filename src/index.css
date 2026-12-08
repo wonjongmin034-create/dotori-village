@@ -4909,3 +4909,50 @@ canvas {
 .wd-job small { color: #7a6a58; font-size: 12px; }
 .wd-job-btn { border: none; border-radius: 999px; padding: 6px 14px; font-weight: 700; background: #6b4aa8; color: #fff; box-shadow: 0 3px 0 #4a3278; cursor: pointer; }
 .wd-job-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #4a3278; }
+
+/* --- 게시판 '🏆 수호자' 칸 (수호전 마지막 단계를 깬 팀) --- */
+.tt.hall-tt {
+  background: linear-gradient(90deg, #b8860b, #f2c14e, #b8860b);
+  color: #3a2a00;
+}
+.hall-view .hall-head {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #4a4436;
+  margin: 0 0 10px;
+}
+.hall-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46vh;
+  overflow: auto;
+}
+.hall-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f6f1e2;
+  font-size: 14px;
+}
+.hall-list li.first {
+  background: linear-gradient(90deg, #fff3c4, #ffe58a);
+  border: 1px solid #e2b13c;
+  font-weight: 700;
+}
+.hall-list .rk {
+  width: 26px;
+  text-align: center;
+}
+.hall-list .nm {
+  flex: 1;
+}
+.hall-list small {
+  color: #7a6f55;
+  font-size: 12px;
+}

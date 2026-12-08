@@ -10,7 +10,7 @@ import { DefEffects, pushBoom, pushHeal, pushShot } from './defFx'
 import { HEAL_R, JOB_TIER, MAX_TOWER_TIER, SHIELD_R, TREE_HP, distToLanes, lanePos, mapOf, rangeOf, type DefMap, type Lane, type MonKind, type TowerKind } from './defData'
 import { claimBox, useDef, type MonRow, type TowerRow } from './defState'
 import { BeastAltar, BeastMount } from './beastModels'
-import { AcornTree, BuildPad, HealAura, MeetMark, Mist, MonModel, MoleMound, MonsterDen, SealTag, ShieldAura, SpecMark, TowerModel, KIND_COLOR, type MonAnim, type TowerAnim } from './defModels'
+import { AcornTree, BuildPad, HealAura, MeetMark, Mist, MonModel, SkyCloud, MoleMound, MonsterDen, SealTag, ShieldAura, SpecMark, TowerModel, KIND_COLOR, type MonAnim, type TowerAnim } from './defModels'
 
 // 수비대 3D 장면 — 바다 위의 섬 · 돌길 · 빈 터 · 큰 신령나무 · 몬스터 굴 · 탑 · 몬스터 · 공격 연출
 export const PLAYER_COLORS = ['#e8524a', '#3a8fe0', '#3cb85a', '#f0b429']
@@ -33,7 +33,7 @@ const towerHp = new Map<number, number>() // 대장간 수리 연출용: 지난 
 const treeHit = { v: 0 }
 
 const SHOT_H: Record<TowerKind, number> = { sword: 1.6, hammer: 1.0, bow: 2.3, staff: 2.6, axe: 1.6, spear: 0.9 }
-const MON_H: Record<MonKind, number> = { slime: 0.35, blob: 0.5, bat: 1.5, turtle: 0.4, fox: 0.5, goblin: 0.7, bomb: 0.4, king: 1.2, golem: 0.8, shaman: 0.6, drake: 1.6, ghost: 0.9, knight: 0.7, thief: 0.7, mole: 0.4, charm: 0.9, gumiho: 0.6 }
+const MON_H: Record<MonKind, number> = { slime: 0.35, blob: 0.5, bat: 1.5, turtle: 0.4, fox: 0.5, goblin: 0.7, bomb: 0.4, king: 1.2, golem: 0.8, shaman: 0.6, drake: 1.6, ghost: 0.9, knight: 0.7, thief: 0.7, mole: 0.4, charm: 0.9, gumiho: 0.6, gseundae: 1.6, imugi: 0.7 }
 
 function useSnapTracking() {
   const snap = useDef((s) => s.snap)
@@ -71,7 +71,7 @@ function useSnapTracking() {
       const m = snap.mons.find((x) => x[0] === mid)
       const [sx, sz] = map.spots[spot]
       const [mx, mz] = m ? lanePos(laneOf(map, m[5]), m[2]) : [sx, sz]
-      const mh = m ? MON_H[m[1]] : 0.4
+      const mh = m ? (m[4] & 256 ? 3.4 : MON_H[m[1]] * (m[6] ?? 1)) : 0.4
       const an = towerAnim.get(tid)
       if (an) {
         an.fireAt = now
@@ -628,9 +628,9 @@ function Tower({ row, members, selected, map }: { row: TowerRow; members: string
 }
 
 /* ---------- 몬스터 ---------- */
-const SPEED_ANIM: Record<MonKind, number> = { slime: 9, blob: 7, bat: 10, turtle: 5, fox: 16, goblin: 10, bomb: 13, king: 5, golem: 5, shaman: 9, drake: 8, ghost: 6, knight: 7, thief: 17, mole: 8, charm: 6, gumiho: 15 }
+const SPEED_ANIM: Record<MonKind, number> = { slime: 9, blob: 7, bat: 10, turtle: 5, fox: 16, goblin: 10, bomb: 13, king: 5, golem: 5, shaman: 9, drake: 8, ghost: 6, knight: 7, thief: 17, mole: 8, charm: 6, gumiho: 15, gseundae: 5, imugi: 6 }
 function Monster({ row, map }: { row: MonRow; map: DefMap }) {
-  const [id, kind, , hp, fx] = row
+  const [id, kind, , hp, fx, , size = 1] = row
   const g = useRef<THREE.Group>(null)
   const body = useRef<THREE.Group>(null)
   let anim = monAnim.get(id)
@@ -654,24 +654,25 @@ function Monster({ row, map }: { row: MonRow; map: DefMap }) {
     if (body.current) {
       const hit = Math.max(0, 1 - (now - a.hitAt) / 180)
       const hop = kind === 'slime' || kind === 'blob' ? Math.abs(Math.sin(a.phase * 0.5)) * 0.18 : moving ? Math.abs(Math.sin(a.phase)) * 0.05 : 0
-      body.current.position.y = hop
+      body.current.position.y = hop + (fx & 256 ? 2.4 + Math.sin(now / 400) * 0.15 : 0)
       const sq = kind === 'slime' || kind === 'blob' ? 1 - Math.abs(Math.sin(a.phase * 0.5)) * 0.12 : 1
-      const k = fx & 128 ? 1.1 : 1.45
+      const k = (fx & 128 ? 1.1 : 1.45) * size
       body.current.scale.set(k * (1 + hit * 0.18), k * sq * (1 - hit * 0.15), k * (1 + hit * 0.18))
       body.current.rotation.z = fx & 16 ? Math.sin(now / 80) * 0.15 : 0
     }
   })
   const under = !!(fx & 64)
   const clone = !!(fx & 128)
-  const top = under ? 0.9 : kind === 'king' ? 3.0 : kind === 'bat' ? 2.8 : kind === 'drake' ? 3.1 : kind === 'golem' ? 2.4 : kind === 'shaman' ? 2.0 : kind === 'knight' ? 2.1 : kind === 'ghost' ? 1.9 : kind === 'blob' ? 1.7 : kind === 'goblin' || kind === 'thief' ? 1.9 : kind === 'charm' ? 2.1 : kind === 'gumiho' ? 1.7 : 1.5
+  const top = fx & 256 ? 4.2 : kind === 'gseundae' ? 2.9 * size : kind === 'imugi' ? 1.9 : under ? 0.9 : kind === 'king' ? 3.0 : kind === 'bat' ? 2.8 : kind === 'drake' ? 3.1 : kind === 'golem' ? 2.4 : kind === 'shaman' ? 2.0 : kind === 'knight' ? 2.1 : kind === 'ghost' ? 1.9 : kind === 'blob' ? 1.7 : kind === 'goblin' || kind === 'thief' ? 1.9 : kind === 'charm' ? 2.1 : kind === 'gumiho' ? 1.7 : 1.5
   return (
     <group ref={g}>
       <mesh position={[0, 0.03, 0]} rotation={[-PI / 2, 0, 0]}>
-        <circleGeometry args={[kind === 'king' ? 1.2 : kind === 'golem' ? 0.85 : kind === 'knight' ? 0.7 : kind === 'blob' || kind === 'drake' ? 0.75 : 0.52, 14]} />
+        <circleGeometry args={[kind === 'king' || kind === 'imugi' ? 1.2 : kind === 'gseundae' ? 0.6 * size : kind === 'golem' ? 0.85 : kind === 'knight' ? 0.7 : kind === 'blob' || kind === 'drake' ? 0.75 : 0.52, 14]} />
         <meshBasicMaterial color="#000" transparent opacity={0.18} depthWrite={false} />
       </mesh>
       <group ref={body} visible={!under}>
         <MonModel kind={kind} anim={a} />
+        {fx & 256 ? <SkyCloud /> : null}
       </group>
       {under && <MoleMound />}
       {clone && (
@@ -720,7 +721,7 @@ function Monster({ row, map }: { row: MonRow; map: DefMap }) {
           <meshBasicMaterial color="#9bea5a" />
         </mesh>
       ) : null}
-      {hp < 100 && <Bar pct={hp} y={top} w={kind === 'king' ? 2.0 : 0.85} color={fx & 8 ? '#9b59d6' : '#ff4d4d'} />}
+      {hp < 100 && <Bar pct={hp} y={top} w={kind === 'king' || kind === 'imugi' ? 2.0 : 0.85} color={fx & 8 ? '#9b59d6' : '#ff4d4d'} />}
     </group>
   )
 }
@@ -820,7 +821,7 @@ export function DefenseArena() {
       <Ground key={'g' + map.id} map={map} />
       <Decor key={'d' + map.id} map={map} />
       {map.dens.map((dn, i) => (
-        <group key={map.id * 10 + i} position={[dn.p[0], 0, dn.p[1]]} rotation={[0, dn.rot, 0]}>
+        <group key={map.id * 10 + i} position={[dn.p[0], 0, dn.p[1]]} rotation={[0, dn.rot, 0]} scale={dn.p[1] > 8 ? 0.6 : 1 /* 카메라 쪽(아래) 굴은 작게 — 맵을 가리지 않게 */}>
           <MonsterDen />
           {i === 0 && <DenSign />}
         </group>
