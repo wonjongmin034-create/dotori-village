@@ -18,6 +18,8 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 })
 
 // 이 기기의 익명 로그인을 준비한다 (없으면 새로). 실패하면 false (인터넷 문제 등)
+// 실패한 까닭은 authErr 에 짧은 코드로 남긴다 (예: A429 = 한꺼번에 너무 많이 접속, A0 = 서버에 닿지 못함)
+export let authErr = ''
 let authing: Promise<boolean> | null = null
 export function ensureAuth(): Promise<boolean> {
   if (authing) return authing
@@ -26,12 +28,24 @@ export function ensureAuth(): Promise<boolean> {
       const { data } = await supabase.auth.getSession()
       if (data.session) return true
       const { error } = await supabase.auth.signInAnonymously()
+      if (error) authErr = 'A' + (error.status ?? '') + (error.code ? '-' + error.code : '')
       return !error
     } catch {
+      authErr = 'A0'
       return false
     } finally {
       authing = null
     }
   })()
   return authing
+}
+
+// 이 기기의 익명 로그인을 버리고 새로 받는다 (저장된 로그인이 낡았거나 서버에서 사라졌을 때)
+export async function resetAuth(): Promise<boolean> {
+  try {
+    await supabase.auth.signOut({ scope: 'local' })
+  } catch {
+    // 이미 없으면 그대로
+  }
+  return ensureAuth()
 }

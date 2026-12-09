@@ -22,7 +22,8 @@ const studentError = (r: Extract<LoginResult, { ok: false }>): string => {
     case 'full':
       return '이 반은 학생 수가 꽉 찼어요. 선생님께 말씀드려 주세요.'
     default:
-      return '연결이 안 돼요. 인터넷을 확인하고 다시 시도해 주세요.'
+      if (r.code && /429|rate/.test(r.code)) return '지금 한꺼번에 들어오는 친구가 많아요. 1분 뒤에 다시 눌러 주세요.' + ` (${r.code})`
+      return '연결이 안 돼요. 잠시 뒤 다시 눌러 주세요.' + (r.code ? ` (오류 ${r.code})` : '')
   }
 }
 

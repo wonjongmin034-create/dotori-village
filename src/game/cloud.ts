@@ -1,4 +1,4 @@
-import { supabase, ensureAuth } from './supabase'
+import { supabase, ensureAuth, authErr, resetAuth } from './supabase'
 import { TOWER_TESTERS } from './towerData'
 import {
   useVillage,
@@ -66,7 +66,24 @@ export async function whoami(): Promise<WhoAmI | null> {
 /* ---------- 로그인 / 불러오기 ---------- */
 
 export type LoginError = 'pin' | 'class' | 'locked' | 'slow' | 'name' | 'full' | 'reserved' | 'network'
-export type LoginResult = { ok: true } | { ok: false; error: LoginError; wait?: number; left?: number }
+export type LoginResult = { ok: true } | { ok: false; error: LoginError; wait?: number; left?: number; code?: string }
+
+// 로그인용 서버 함수 부르기. 이 기기의 익명 로그인이 낡았거나 사라졌으면(서버가 'auth' 라고 하거나 401)
+// 새로 받아서 한 번 더 해 본다. err 는 화면에 보여 줄 짧은 오류 코드 (원인 찾기용)
+async function callLogin(fn: string, args: Record<string, unknown>): Promise<{ data: unknown; err: string }> {
+  for (let i = 0; i < 2; i++) {
+    if (!(await ensureAuth())) return { data: null, err: authErr || 'A' }
+    const { data, error, status } = await supabase.rpc(fn, args)
+    const why = !error && data && typeof data === 'object' ? (data as { why?: string }).why : undefined
+    const stale = error ? status === 401 || status === 403 || /jwt|token/i.test(error.message) : why === 'auth' || why === 'retry'
+    if (!stale || i === 1) {
+      if (error) return { data: null, err: 'R' + (status || 0) + (error.code ? '-' + error.code : /fetch/i.test(error.message) ? '-net' : '') }
+      return { data, err: why === 'auth' ? 'S-auth' : why === 'retry' ? 'S-retry' : '' }
+    }
+    if (why !== 'retry' && !(await resetAuth())) return { data: null, err: authErr || 'A' }
+  }
+  return { data: null, err: 'X' }
+}
 
 let last = { coins: -1, items: null as PlacedItem[] | null, homework: ' ' }
 function snapshotNow() {
@@ -82,21 +99,20 @@ export async function login(join: string, name: string, pin: string): Promise<Lo
   const who = name.trim()
   if (!join.trim() || !who) return { ok: false, error: 'network' }
   try {
-    if (!(await ensureAuth())) return { ok: false, error: 'network' }
     await dropping // 로그인 화면을 열 때 보낸 '연결 끊기'가 새 로그인보다 늦게 도착하지 않게
-    const { data, error } = await supabase.rpc('student_login', { p_join: join, p_name: who, p_pin: pin })
-    if (error || !data) return { ok: false, error: 'network' }
+    const { data, err } = await callLogin('student_login', { p_join: join, p_name: who, p_pin: pin })
+    if (!data) return { ok: false, error: 'network', code: err || 'R-empty' }
     const r = data as { ok: boolean; why?: string; class?: string; name?: string; wait?: number; left?: number }
     if (!r.ok || !r.class || !r.name) {
       const why = r.why
       const known: LoginError[] = ['pin', 'class', 'locked', 'slow', 'name', 'full', 'reserved']
       const e: LoginError = why === 'pinformat' ? 'pin' : known.includes(why as LoginError) ? (why as LoginError) : 'network'
-      return { ok: false, error: e, wait: r.wait, left: r.left }
+      return { ok: false, error: e, wait: r.wait, left: r.left, code: e === 'network' ? err || 'S-' + why : undefined }
     }
     savePrefill({ join: join.trim(), name: r.name })
-    return (await enter({ classCode: r.class, name: r.name })) ? { ok: true } : { ok: false, error: 'network' }
-  } catch {
-    return { ok: false, error: 'network' }
+    return (await enter({ classCode: r.class, name: r.name })) ? { ok: true } : { ok: false, error: 'network', code: 'E' }
+  } catch (e) {
+    return { ok: false, error: 'network', code: 'T-' + String((e as Error)?.name ?? e).slice(0, 20) }
   }
 }
 
@@ -519,9 +535,8 @@ export type TeacherLogin = 'ok' | 'code' | 'slow' | 'network'
 export async function teacherLogin(code: string): Promise<TeacherLogin> {
   if (!code.trim()) return 'code'
   try {
-    if (!(await ensureAuth())) return 'network'
-    const { data, error } = await supabase.rpc('teacher_login', { p_code: code })
-    if (error || !data) return 'network'
+    const { data } = await callLogin('teacher_login', { p_code: code })
+    if (!data) return 'network'
     const r = data as { ok: boolean; why?: string }
     if (r.ok) return 'ok'
     return r.why === 'slow' ? 'slow' : r.why === 'code' ? 'code' : 'network'

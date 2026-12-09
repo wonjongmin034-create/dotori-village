@@ -15,21 +15,22 @@ import {
   totalCostToMax,
   type WeaponFamily,
 } from './weapons'
-import { JOBS, JOBS2, JOB_MAP, euro, jobChecks, job2Checks, jobLabel, skillName, wa } from './jobs'
+import { JOBS, JOBS2, JOB2_NEED, JOB_MAP, euro, jobChecks, job2Checks, jobLabel, skillName, wa } from './jobs'
 import { DESCEND_TIER } from './defData'
 import { JOB_COLOR } from './JobAura'
 
 // 무기고: 가진 무기를 고르고, 엽전을 써서 한 단계씩 진화시킨다.
 // 처음에는 검으로 시작하고, 조건을 채우면 1차 전직으로 직업 무기를 얻는다 (jobs.ts).
 
-// 2차 전직 조건 (수호전 단계 · 집 단계 · 오늘의 학습 연속 만점)
+// 2차 전직 조건 (수호전 단계 · 집 단계 · 오늘의 학습 연속 만점 · 엽전)
 function useJob2Checks() {
   const items = useVillage((s) => s.items)
   const extra = useVillage((s) => s.classQuestions)
+  const coins = useVillage((s) => s.coins)
   return useMemo(() => {
     const houseLv = items.find((i) => i.type === 'house')?.level ?? 1
-    return job2Checks(defReachedOf(defOf(items)), houseLv, streakOf(items, extra))
-  }, [items, extra])
+    return job2Checks(defReachedOf(defOf(items)), houseLv, streakOf(items, extra), coins)
+  }, [items, extra, coins])
 }
 
 export function ArmoryButton({ className = '' }: { className?: string }) {
@@ -284,7 +285,10 @@ export function ArmoryPanel() {
                   <b>
                     {euro(JOBS2[job.f].label)} 2차 전직할까요? {JOBS2[job.f].emoji}
                   </b>
-                  <small>위 미리보기가 2차 전직한 모습이에요.{ready2 ? '' : ' 조건을 모두 채우면 전직할 수 있어요.'}</small>
+                  <small>
+                    위 미리보기가 2차 전직한 모습이에요. 엽전 💰 {JOB2_NEED.coins.toLocaleString()}개를 내요 (돌려받을 수 없어요).
+                    {ready2 ? '' : ' 조건을 모두 채우면 전직할 수 있어요.'}
+                  </small>
                 </div>
                 <div className="armory-confirm-btns">
                   <button
@@ -306,7 +310,7 @@ export function ArmoryPanel() {
               </div>
             ) : (
               <button type="button" className={`job-open${ready2 ? ' ready' : ''}`} onClick={() => setPick2(true)}>
-                {ready2 ? '🌟 2차 전직하기' : '👀 2차 전직한 모습 미리보기'}
+                {ready2 ? `🌟 2차 전직하기 · 💰 ${JOB2_NEED.coins.toLocaleString()}` : '👀 2차 전직한 모습 미리보기'}
               </button>
             )}
             <button type="button" className="job-back" onClick={() => setJob2View(false)}>

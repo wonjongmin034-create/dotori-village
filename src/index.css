@@ -5105,3 +5105,47 @@ canvas {
 .hall-j2-head {
   margin-top: 16px !important;
 }
+
+/* --- 오른쪽 버튼 묶음이 화면보다 길면 왼쪽으로 한 줄 더 (아래가 잘리지 않게) --- */
+.hud-stack {
+  max-height: max(170px, calc(100% - 92px - 200px));
+  flex-wrap: wrap-reverse;
+  align-content: flex-start;
+  align-items: flex-start; /* wrap-reverse 라서 flex-start 가 오른쪽 */
+  column-gap: 8px;
+}
+.hud .hud-stack > * {
+  width: auto;
+  margin-top: 0;
+}
+/* 낮은 화면 (휴대폰 가로 · 확대한 크롬북): 버튼을 조금 작게, 점프 버튼은 맨 아래로, 도움말 숨김 */
+@media (max-height: 540px) {
+  .hud-stack {
+    gap: 5px;
+    max-height: calc(100% - 92px - 84px);
+  }
+  .hud-stack button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .jump-btn {
+    bottom: 14px;
+    width: 56px;
+    height: 56px;
+  }
+  .hud .hint {
+    display: none;
+  }
+}
+
+/* 조이스틱: 터치되는 기기면 (트랙패드가 있는 터치 크롬북 포함) 늘 또렷하게 */
+.joystick {
+  background: rgba(40, 60, 50, 0.18);
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+@media (any-pointer: coarse) {
+  .joystick {
+    opacity: 1;
+  }
+}

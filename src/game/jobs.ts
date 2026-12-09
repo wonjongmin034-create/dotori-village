@@ -55,7 +55,7 @@ const batchim = (w: string) => {
 export const wa = (w: string) => w + (batchim(w) ? '과' : '와')
 export const euro = (w: string) => w + (batchim(w) && batchim(w) !== 8 ? '으로' : '로')
 
-export const JOB2_NEED = { def: 7, house: 6, streak: 3 }
+export const JOB2_NEED = { def: 7, house: 6, streak: 3, coins: 2000 } // coins = 전직할 때 내는 엽전
 
 // 오늘의 학습 연속 만점 — 가장 최근 것부터 만점이 몇 번 이어지는지 센다.
 // 안 푼 날은 기록이 없어서 건너뛴다 (주말·결석 괜찮음). 풀었는데 만점이 아니면 거기서 끊긴다.
@@ -71,11 +71,12 @@ export function perfectStreak(log: { score: number; total: number; wrong?: unkno
   return n
 }
 
-export function job2Checks(defCleared: number, houseLv: number, streak: number): JobCheck[] {
+export function job2Checks(defCleared: number, houseLv: number, streak: number, coins: number): JobCheck[] {
   return [
     { label: `신령나무 수호전 ${JOB2_NEED.def}단계 클리어`, ok: defCleared >= JOB2_NEED.def, now: defCleared ? `지금 ${defCleared}단계까지 깸` : '아직 못 깸' },
     { label: `집 ${JOB2_NEED.house}단계 (${houseLevel(JOB2_NEED.house).label})`, ok: houseLv >= JOB2_NEED.house, now: `지금 ${houseLv}단계` },
     { label: `오늘의 학습 ${JOB2_NEED.streak}번 연속 만점`, ok: streak >= JOB2_NEED.streak, now: `지금 ${streak}번 연속` },
+    { label: `엽전 ${JOB2_NEED.coins.toLocaleString()}개 (전직할 때 내요)`, ok: coins >= JOB2_NEED.coins, now: `지금 ${coins.toLocaleString()}개` },
   ]
 }
 

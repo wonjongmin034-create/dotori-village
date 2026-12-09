@@ -62,7 +62,7 @@ import {
   type PetState,
 } from './pets'
 import { EVOLVE_COST, MAX_TIER, evolveCost, isFamily, tierName, type WeaponFamily } from './weapons'
-import { JOB_MAP, JOBS2, jobChecks, job2Checks, normalizeJob, perfectStreak, wa, type JobState } from './jobs'
+import { JOB_MAP, JOBS2, JOB2_NEED, jobChecks, job2Checks, normalizeJob, perfectStreak, wa, type JobState } from './jobs'
 
 export type { Avatar }
 
@@ -827,18 +827,19 @@ export const useVillage = create<VillageState>((set, get) => {
 
     // 2차 전직 (한 번만) — 직업은 그대로, 그 직업의 수호 신수와 계약한다
     chooseJob2: () => {
-      const { items, job } = get()
+      const { items, job, coins } = get()
       if (!job || job.j2) return
       const houseLv = items.find((i) => i.type === 'house')?.level ?? 1
-      const miss = job2Checks(defReachedOf(defOf(items)), houseLv, streakOf(items, get().classQuestions)).filter((c) => !c.ok)
+      const miss = job2Checks(defReachedOf(defOf(items)), houseLv, streakOf(items, get().classQuestions), coins).filter((c) => !c.ok)
       if (miss.length) {
         get().flash(`아직 2차 전직할 수 없어요: ${miss.map((c) => c.label).join(', ')}`)
         return
       }
       const nextJob: JobState = { ...job, j2: serverNow() }
       const nextItems = items.map((i) => (i.type === 'house' ? { ...i, job: nextJob } : i))
-      save(get().coins, nextItems, get().homework)
-      set({ items: nextItems, job: nextJob, evolveFx: { family: job.f, tier: get().weapons[job.f] ?? 1, at: Date.now(), job: true, j2: true } })
+      const nextCoins = coins - JOB2_NEED.coins
+      save(nextCoins, nextItems, get().homework)
+      set({ items: nextItems, job: nextJob, coins: nextCoins, evolveFx: { family: job.f, tier: get().weapons[job.f] ?? 1, at: Date.now(), job: true, j2: true } })
       const j2 = JOBS2[job.f]
       get().flash(`2차 전직 성공! ${wa(j2.beast)} 계약한 ${j2.label} ${j2.emoji}`)
     },
