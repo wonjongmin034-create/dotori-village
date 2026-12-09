@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { Deck, publicOf, type Answer, type BossQ, type PublicQ, type QKind } from './bossQuestions'
 import { jobOf, skillOf, skillName } from './jobs'
+import { TeacherPile } from './classPool'
 import { ANSWER_GRACE_MS, BOSS_DAILY, BOSS_HEAL_ON_MISS, HEAL_ON_PHASE, ULT_DMG_MULT, ULT_EVERY, ULT_LIFE_LOSS, comboMult, lifeFor, MAX_PARTY, MIN_PARTY, RESULT_MS, RPS_WIN_MULT, dmgOf, phaseOf, soloTest, stageOf, STAGES, type StageId } from './bossData'
 
 // 보스전 — 광장 오목과 같은 방식: "방장"(방에 제일 먼저 들어온 사람)이 판을 혼자 관리한다.
@@ -100,6 +101,7 @@ let myName = ''
 let tickTimer: ReturnType<typeof setInterval> | null = null
 let pendingTimer: ReturnType<typeof setTimeout> | null = null
 let deck: Deck | null = null
+let tpile: TeacherPile | null = null // 선생님이 이 단계에 내 둔 문제
 let curQ: BossQ | null = null // (방장만) 지금 문제 — 정답이 들어 있다
 let ultAns = new Map<string, Answer>() // (방장만) 필살기 문제에서 사람마다 낸 답
 let ultQs = new Map<string, BossQ>() // (방장만) 필살기 문제 — 사람마다 다른 문제 (정답이 들어 있다)
@@ -245,6 +247,7 @@ export function startFight(): string | null {
   const stage = Math.min(st.lobbyStage, maxStageFor(st.roster)) as StageId
   const cfg = stageOf(stage)
   deck = new Deck(stage)
+  tpile = new TeacherPile('boss', stage)
   curQ = null
   const members = st.roster.map((m) => ({ ...m }))
   const life = lifeFor(cfg, members.map((m) => m.hl))
@@ -330,7 +333,11 @@ function askNext(g: BossGame) {
     g.members.forEach((m, i) => ultQs.set(m.n, qs[i]))
     uq = Object.fromEntries(g.members.map((m, i) => [m.n, publicOf(qs[i])]))
     q = qs[0]
-  } else q = deck!.next(g.lv, g.n + 1)
+  } else {
+    const tq = tpile?.maybe()
+    // 우리 반 문제는 글이 길 수 있어 시간을 조금 더 준다
+    q = tq ? (tq.t.length > 40 ? { ...tq, ms: cfgN.ms + 5000 } : tq) : deck!.next(g.lv, g.n + 1)
+  }
   let sk = g.sk ?? {}
   if (!isUlt) {
     const me = g.members.find((m) => m.n === who)

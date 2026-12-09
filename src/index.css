@@ -4992,3 +4992,29 @@ canvas {
     opacity: 1;
   }
 }
+
+/* --- 문제 만들기: 어디에 낼지 --- */
+.qm-where {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.qm-where select {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.qm-item-q .qm-sub {
+  margin-right: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 11px;
+  background: #eef2e8;
+  color: #56704f;
+}

@@ -9,6 +9,10 @@ import {
   DEF_WAVES,
   EMERGENCY_STUN_S,
   HARD_BREAK_MS,
+  HARD_QUIZ_MS,
+  HARD_QUIZ_LONG_MS,
+  QUIZ_MS,
+  QUIZ_LONG_MS,
   HARD_GOLD,
   HARD_STAGE,
   HARD_SYNERGY,
@@ -56,6 +60,7 @@ import {
   type TowerKind,
 } from './defData'
 import { defQuestion, publicDefQ, type DefQ } from './defQuestions'
+import { TeacherPile } from './classPool'
 import { isFamily } from './weapons'
 
 // 신령나무 수호전 — 보스방과 같은 방식: "방장"(방에 제일 먼저 들어온 사람)이 몬스터·탑을 혼자 계산하고,
@@ -716,8 +721,19 @@ class Sim {
   }
 
   /* ----- 문제 ----- */
+  private tpile: TeacherPile | null = null
+  // 선생님이 이 단계에 내 둔 문제 (있으면 섞어서). 글이 길면 시간을 더 준다
+  private teacherQ(): DefQ | null {
+    this.tpile ??= new TeacherPile('def', this.stage)
+    const q = this.tpile.maybe()
+    if (!q) return null
+    const hard = isHard(this.stage)
+    const long = q.t.length > 26 || q.o.some((x) => x.length > 12)
+    const ms = (hard ? (long ? HARD_QUIZ_LONG_MS : HARD_QUIZ_MS) : long ? QUIZ_LONG_MS : QUIZ_MS) + (q.t.length > 40 ? 4000 : 0)
+    return { ...q, ms }
+  }
   ask(n: string, why: Pending['why'], spot = -1, kind: TowerKind = 'sword', cost = 0): number {
-    const q = defQuestion(isHard(this.stage))
+    const q = this.teacherQ() ?? defQuestion(isHard(this.stage))
     const qid = this.qid++
     this.pend.set(qid, { n, why, spot, kind, cost, q, at: Date.now() })
     send({ k: 'q', to: n, qid, q: publicDefQ(q), why })

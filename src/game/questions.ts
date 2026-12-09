@@ -10,6 +10,7 @@ export type Question = {
   answer: number // 정답 인덱스
   explain: string
   hint?: string // 틀렸을 때 두 번째 기회에서 보여 주는 힌트 (정답을 직접 알려 주지 않는다)
+  at?: string // 어디에 내는 문제인지: 없으면 오늘의 학습, 'boss:3' = 보스전 3단계, 'def:5' = 수호전 5단계
 }
 
 export const SUBJECTS: Subject[] = ['국어', '수학', '사회', '과학', '영어']
@@ -589,7 +590,8 @@ function byDayHash(dayKey: string, pool: Question[]): Question[] {
 
 // dayKey: "YYYY-MM-DD". 과목마다 perSubject개씩. 선생님 문제(extra)를 먼저 채우고
 // 모자라는 만큼 기본 문제로 채운다 → 문제를 많이 넣을수록 우리 반 문제가 자주 나온다.
-export function dailySet(dayKey: string, perSubject = 4, extra: Question[] = []): Question[] {
+export function dailySet(dayKey: string, perSubject = 4, allExtra: Question[] = []): Question[] {
+  const extra = allExtra.filter((q) => !q.at) // 보스전·수호전용 문제는 오늘의 학습에 내지 않는다
   // 2026-10-29부터는 큰 새 은행에서 차례대로 뽑는다 (안 겹치게, 정답 번호 골고루) — dailyPool.ts
   if (dayKey >= NEW_DAILY_FROM) {
     const custom = Object.fromEntries(SUBJECTS.map((sub) => [sub, byDayHash(dayKey, extra.filter((q) => q.subject === sub))])) as Record<Subject, Question[]>
@@ -642,6 +644,7 @@ export function sanitizeQuestions(raw: unknown): Question[] {
       answer,
       explain: typeof o.explain === 'string' ? o.explain.trim() : '',
       ...(typeof o.hint === 'string' && o.hint.trim() ? { hint: o.hint.trim() } : {}),
+      ...(typeof o.at === 'string' && /^(boss|def):\d{1,2}$/.test(o.at) ? { at: o.at } : {}),
     })
   }
   return out

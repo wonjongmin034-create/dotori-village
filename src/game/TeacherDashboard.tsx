@@ -15,6 +15,9 @@ import {
 import { DAILY_PER_SUBJECT } from './economy'
 import { dailySet, parseQuestions, newQuestionId, SUBJECTS, type Question } from './questions'
 import { TeacherSheets } from './TeacherSheets'
+import { STAGES as BOSS_STAGES } from './bossData'
+import { DEF_STAGE_LIST } from './defData'
+import { TEACHER_ONLY_FROM } from './classPool'
 import { TeacherLunch } from './TeacherLunch'
 import { TeacherControl } from './TeacherControl'
 import { TeacherCodes } from './TeacherCodes'
@@ -137,7 +140,15 @@ function DailyLearnCard({
   )
 }
 
-function QuestionMakerCard({
+// 문제를 낼 곳: '' = 오늘의 학습, 'boss:3' = 보스전 3단계, 'def:5' = 수호전 5단계
+const PLACES: { key: string; label: string }[] = [
+  { key: '', label: '📚 오늘의 학습' },
+  ...BOSS_STAGES.map((s) => ({ key: `boss:${s.id}`, label: `⚔️ 보스전 ${s.id}단계 · ${s.name}` })),
+  ...DEF_STAGE_LIST.map((s) => ({ key: `def:${s.id}`, label: `🌳 수호전 ${s.id}단계 · ${s.name}` })),
+]
+const placeLabel = (key: string) => PLACES.find((p) => p.key === key)?.label ?? key
+
+export function QuestionMakerCard({
   classCode,
   questions,
   onSaved,
@@ -147,6 +158,9 @@ function QuestionMakerCard({
   onSaved: () => void
 }) {
   const [mode, setMode] = useState<'one' | 'bulk'>('one')
+  const [where, setWhere] = useState('') // 어디에 낼지
+  const atOf = (): Partial<Question> => (where ? { at: where } : {})
+  const hereCount = questions.filter((x) => (x.at ?? '') === where).length
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
 
@@ -186,6 +200,7 @@ function QuestionMakerCard({
         answer,
         explain: explain.trim(),
         ...(hint.trim() ? { hint: hint.trim() } : {}),
+        ...atOf(),
       },
     ])
     if (!ok) return
@@ -203,7 +218,7 @@ function QuestionMakerCard({
       setNote('형식에 맞는 문제를 찾지 못했어요')
       return
     }
-    const ok = await save([...questions, ...parsed])
+    const ok = await save([...questions, ...parsed.map((x) => ({ ...x, ...atOf() }))])
     if (!ok) return
     setBulk('')
     setNote(`${parsed.length}문제 추가${errors ? ` · ${errors}개는 건너뜀` : ''}`)
@@ -215,12 +230,35 @@ function QuestionMakerCard({
     <section className="dash-card">
       <h3>📝 문제 만들기</h3>
       <p className="dash-note">
-        여기서 추가한 문제는 기본 문제와 함께 &ldquo;오늘의 학습&rdquo;에 나와요. 과목당 하루 4문제라, 많이 넣을수록 우리 반 문제가 자주 나옵니다.
+        문제를 어디에 낼지 고르세요. <b>오늘의 학습</b>은 과목당 하루 4문제라 많이 넣을수록 우리 반 문제가 자주 나와요.{' '}
+        <b>보스전 · 수호전</b>은 고른 단계에서만 나와요: 그 단계에 {TEACHER_ONLY_FROM}문제 이상이면 우리 반 문제만, 그보다 적으면 기본 문제와 반쯤 섞여요.
+        (보기는 4개까지만 나오고, 수호전은 7초 안팎이라 짧은 문제가 좋아요. 친구들과 함께 싸울 땐 방장 반의 문제가 나와요)
       </p>
+
+      <label className="qm-where">
+        <span>어디에 낼까요?</span>
+        <select value={where} onChange={(e) => setWhere(e.target.value)}>
+          {PLACES.map((p) => {
+            const n = questions.filter((x) => (x.at ?? '') === p.key).length
+            return (
+              <option key={p.key} value={p.key}>
+                {p.label}
+                {n ? ` (${n}문제)` : ''}
+              </option>
+            )
+          })}
+        </select>
+      </label>
+      {where && (
+        <p className="qm-help">
+          이 단계에 지금 {hereCount}문제 —{' '}
+          {hereCount >= TEACHER_ONLY_FROM ? '우리 반 문제만 나와요' : hereCount ? `${TEACHER_ONLY_FROM - hereCount}문제 더 넣으면 우리 반 문제만 나와요 (지금은 기본 문제와 반쯤 섞여요)` : '아직 없어요 (기본 문제만 나와요)'}
+        </p>
+      )}
 
       <div className="qm-counts">
         {SUBJECTS.map((sub) => {
-          const n = questions.filter((x) => x.subject === sub).length
+          const n = questions.filter((x) => (x.at ?? '') === where && x.subject === sub).length
           return (
             <span key={sub} className={n ? 'has' : ''}>
               {sub} {n}
@@ -279,7 +317,7 @@ function QuestionMakerCard({
             onChange={(e) => setExplain(e.target.value)}
           />
           <button type="button" className="primary wide" disabled={busy} onClick={addOne}>
-            문제 추가
+            {placeLabel(where)}에 문제 추가
           </button>
         </div>
       ) : (
@@ -298,7 +336,7 @@ function QuestionMakerCard({
             <code>해설:</code> <code>힌트:</code> 선택 · 빈 줄로 문제 구분
           </p>
           <button type="button" className="primary wide" disabled={busy} onClick={addBulk}>
-            붙여넣은 문제 추가
+            {placeLabel(where)}에 붙여넣은 문제 추가
           </button>
         </div>
       )}
@@ -307,15 +345,17 @@ function QuestionMakerCard({
 
       {questions.length > 0 && (
         <div className="qm-list">
-          {SUBJECTS.filter((sub) => questions.some((x) => x.subject === sub)).map((sub) => (
-            <div key={sub}>
-              <div className="qm-list-sub">{sub}</div>
+          {PLACES.filter((p) => questions.some((x) => (x.at ?? '') === p.key)).map((p) => (
+            <div key={p.key}>
+              <div className="qm-list-sub">
+                {p.label} · {questions.filter((x) => (x.at ?? '') === p.key).length}문제
+              </div>
               {questions
-                .filter((x) => x.subject === sub)
+                .filter((x) => (x.at ?? '') === p.key)
                 .map((x) => (
                   <div key={x.id} className="qm-item">
                     <span className="qm-item-q">
-                      {x.q} <b>→ {x.choices[x.answer]}</b>
+                      <i className="qm-sub">{x.subject}</i> {x.q} <b>→ {x.choices[x.answer]}</b>
                     </span>
                     <button type="button" onClick={() => remove(x.id)}>
                       🗑

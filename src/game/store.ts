@@ -60,6 +60,7 @@ import {
   type PetState,
 } from './pets'
 import { EVOLVE_COST, MAX_TIER, evolveCost, isFamily, tierName, type WeaponFamily } from './weapons'
+import { setClassPool } from './classPool'
 import { JOB_MAP, JOBS2, JOB2_NEED, jobChecks, job2Checks, normalizeJob, perfectStreak, wa, type JobState } from './jobs'
 
 export type { Avatar }
@@ -1039,7 +1040,7 @@ export const useVillage = create<VillageState>((set, get) => {
     setClassConfig: (cfg) =>
       set((s) => ({
         mission: cfg.mission === undefined ? s.mission : cfg.mission,
-        classQuestions: cfg.questions === undefined ? s.classQuestions : cfg.questions,
+        classQuestions: cfg.questions === undefined ? s.classQuestions : (setClassPool(cfg.questions), cfg.questions),
         classLunch: cfg.lunch === undefined ? s.classLunch : cfg.lunch,
       })),
 
