@@ -5,11 +5,14 @@ import { VitePWA } from 'vite-plugin-pwa'
 // 배포 번호: 앱이 version.json 과 비교해서 다르면 스스로 최신으로 바꾼다 (src/version.ts)
 const BUILD_ID = Date.now().toString(36)
 
+// 주소 경로: GitHub Pages 는 https://<user>.github.io/dotori-village/ , Vercel 은 도메인 바로 아래 (/)
+// (Vercel 에서 빌드하면 VERCEL 환경 변수가 붙는다)
+const BASE = process.env.VERCEL ? '/' : '/dotori-village/'
+
 // https://vite.dev/config/
 export default defineConfig({
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
-  // GitHub Pages 프로젝트 사이트 경로: https://<user>.github.io/dotori-village/
-  base: '/dotori-village/',
+  base: BASE,
   // 학교의 오래된 아이패드·크롬북에서도 열리도록 문법을 낮춘다 (three.js의 static 블록 등은 Safari 16.4 미만에서 통째로 오류)
   build: { target: ['es2020', 'safari14', 'chrome87', 'firefox78'] },
   plugins: [
@@ -38,8 +41,8 @@ export default defineConfig({
         name: '신령섬 수호대',
         short_name: '신령섬 수호대',
         description: '우리 신화 속 섬을 가꾸고 지키는 학급운영 게임',
-        start_url: '/dotori-village/',
-        scope: '/dotori-village/',
+        start_url: BASE,
+        scope: BASE,
         display: 'standalone',
         background_color: '#cfeef3',
         theme_color: '#2b3f78',

@@ -1,0 +1,9 @@
+# Vercel 로 올릴 때 빼는 것 (시험 서버 주소가 담긴 .env.local 은 절대 올라가면 안 된다)
+*.local
+.env*
+node_modules
+dist
+*shot*.html
+charshot.html
+farmapp.html
+raidapp.html
