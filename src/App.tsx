@@ -16,7 +16,6 @@ import { active as defActive, useDef } from './game/defState'
 import { BarnPanel } from './game/BarnPanel'
 import { HousePanel } from './game/HousePanel'
 import { BoardPanel } from './game/BoardPanel'
-import { ArcadePanel } from './game/ArcadePanel'
 import { WardrobePanel } from './game/WardrobePanel'
 import { FarmTab, useFarmBadge } from './game/FarmTab'
 import { DailyLearnPanel } from './game/DailyLearnPanel'
@@ -476,7 +475,6 @@ export default function App() {
                 </button>
                 {selectedType !== 'house' &&
                   selectedType !== 'board' &&
-                  selectedType !== 'arcade' &&
                   selectedType !== 'wardrobe' && (
                     <button type="button" className="danger" onClick={deleteSelected}>
                       🗑 지우기
@@ -487,11 +485,9 @@ export default function App() {
                     ? '우리 집은 옮길 수만 있어요'
                     : selectedType === 'board'
                       ? '게시판은 옮길 수만 있어요'
-                      : selectedType === 'arcade'
-                        ? '강화대는 옮길 수만 있어요'
-                        : selectedType === 'wardrobe'
-                          ? '옷장은 옮길 수만 있어요'
-                          : '빈 땅을 탭하면 그리로 옮겨져요'}
+                      : selectedType === 'wardrobe'
+                        ? '옷장은 옮길 수만 있어요'
+                        : '빈 땅을 탭하면 그리로 옮겨져요'}
                 </span>
               </div>
             ) : (
@@ -567,7 +563,6 @@ export default function App() {
       <BarnPanel />
       <HousePanel />
       <BoardPanel />
-      <ArcadePanel />
       <WardrobePanel />
       <ArmoryPanel />
       <PetPanel />

@@ -733,9 +733,6 @@ export async function teacherSetMission(classCode: string, mission: Mission | nu
     .eq('code', classCode)
 }
 
-export async function teacherToggleArcade(classCode: string, enabled: boolean) {
-  await supabase.from('classes').update({ arcade_enabled: enabled }).eq('code', classCode)
-}
 
 /* ---------- 학생 계정 관리 (서버 함수 — 그 반 선생님만) ---------- */
 

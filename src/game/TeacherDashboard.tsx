@@ -5,7 +5,6 @@ import {
   teacherSetHomework,
   teacherSetMission,
   teacherSetQuestions,
-  teacherToggleArcade,
   teacherResetPin,
   teacherRenameStudent,
   teacherDeleteStudent,
@@ -697,25 +696,6 @@ export function TeacherDashboard({ classCode, onExit }: { classCode: string; onE
         )}
       </section>
 
-      {/* 강화 게임 */}
-      <section className="dash-card">
-        <h3>🎰 여의주 강화 게임</h3>
-        <p className="dash-note">
-          코인 도박 요소가 있어요. 필요하면 이 반에서 꺼두세요.
-        </p>
-        <label className="dash-switch">
-          <input
-            type="checkbox"
-            checked={data.arcadeEnabled}
-            onChange={async (e) => {
-              await teacherToggleArcade(classCode, e.target.checked)
-              flash(e.target.checked ? '강화 게임 켬' : '강화 게임 끔')
-              void load()
-            }}
-          />
-          <span>{data.arcadeEnabled ? '켜짐 (학생이 할 수 있음)' : '꺼짐 (학생 화면에서 잠김)'}</span>
-        </label>
-      </section>
     </div>
   )
 }

@@ -10,11 +10,9 @@ import {
   marketMult,
   ANIMAL_MAP,
   HOUSE_LEVELS,
-  ENHANCE_DAILY_LIMIT,
   DAILY_PER_SUBJECT,
   dailyPoints,
   dailyPay,
-  enhanceStep,
   enhanceSell,
   LAND_START,
   LAND_OLD,
@@ -68,6 +66,7 @@ export type { Avatar }
 
 export type { CropState, AnimalState }
 
+// 예전 여의주 강화 게임 상태 (게임은 없어졌고, 남은 여의주는 불러올 때 팔아서 돌려준다)
 export type EnhanceState = {
   level: number
   day: string // 마지막으로 시도한 날 (YYYY-MM-DD)
@@ -258,14 +257,15 @@ function ensureBoard(items: PlacedItem[]): PlacedItem[] {
   return [...items, { key: 'board', type: 'board', x, z, rot: Math.PI * 0.16 }]
 }
 
-// 천막 옆 여의주 강화 게임대.
-function ensureArcade(items: PlacedItem[]): PlacedItem[] {
-  if (items.some((i) => i.type === 'arcade')) return items
-  const [x, z] = isNewVillage(items) ? [3.5, 2.5] : [4.5, 2]
-  return [
-    ...items,
-    { key: 'arcade', type: 'arcade', x, z, rot: -Math.PI * 0.15, enh: { level: 0, day: '', used: 0, net: 0 } },
-  ]
+// 여의주 강화 게임은 없앴다 (2026-12). 예전 마을의 강화대는 치우고,
+// 강화해 둔 여의주가 있으면 그 단계의 판매 값만큼 엽전으로 돌려준다.
+// (서버에 아직 저장 전이어도 다음에 불러올 때 같은 계산을 하므로 두 번 받지 않는다)
+function dropArcade(items: PlacedItem[], coins: number): { items: PlacedItem[]; coins: number; gain: number; level: number } {
+  const arc = items.find((i) => i.type === 'arcade')
+  if (!arc) return { items, coins, gain: 0, level: 0 }
+  const level = arc.enh?.level ?? 0
+  const gain = enhanceSell(level)
+  return { items: items.filter((i) => i.type !== 'arcade'), coins: coins + gain, gain, level }
 }
 
 // 옷장 — 예전에는 마을에 놓인 장롱이었지만 이제 '👕 캐릭터 꾸미기' 버튼으로 연다.
@@ -316,6 +316,7 @@ function storeProduce(items: PlacedItem[], pid: string, star: number): { items: 
 // 다른 무기는 얻는 값 150 + 진화에 쓴 엽전, 검은 진화에 쓴 엽전. 이미 전직한 학생은 직업 무기를 그대로 둔다.
 const OLD_NEW_WEAPON_COST = 150
 let refundNote = 0 // 방금 돌려준 엽전 (안내창용)
+let arcadeNote = 0 // 여의주를 팔아 돌려준 엽전 (안내창용)
 function ensureWeaponRefund(items: PlacedItem[], coins: number): { items: PlacedItem[]; coins: number; gain: number } {
   const h = items.find((i) => i.type === 'house')
   if (!h || h.wref) return { items, coins, gain: 0 }
@@ -445,7 +446,6 @@ export const viewItems = (s: { visiting: Visiting | null; items: PlacedItem[] })
   s.visiting ? s.visiting.items : s.items
 export type Session = { classCode: string; name: string }
 export type CloudStatus = 'local' | 'synced' | 'offline'
-export type EnhanceFx = { n: number; ok: boolean; from: number; to: number }
 export type Mission = { text: string; reward: number; done: string[] }
 
 interface VillageState {
@@ -455,7 +455,6 @@ interface VillageState {
   homework: string
   session: Session | null
   cloud: CloudStatus
-  arcadeLocked: boolean
   mission: Mission | null
   avatar: Avatar
   rideOn: boolean // 탈 것을 타고 있는지 (장착한 탈 것이 있을 때만 의미 있음)
@@ -498,7 +497,6 @@ interface VillageState {
   evolveFx: { family: string; tier: number; at: number; job?: boolean; j2?: boolean } | null // 방금 진화한 무기 (반짝이는 화면용)
   quiz: QuizRequest | null
   msg: string | null
-  enhanceFx: EnhanceFx | null
 
   setHomework: (text: string) => void
   setAvatar: (a: Avatar) => void
@@ -530,7 +528,7 @@ interface VillageState {
   setSession: (s: Session | null) => void
   setCloud: (c: CloudStatus) => void
   setClassConfig: (cfg: {
-    arcadeEnabled?: boolean
+    arcadeEnabled?: boolean // 예전 강화 게임 켜기/끄기 (이제 쓰지 않음)
     mission?: Mission | null
     questions?: Question[]
     lunch?: ClassLunch
@@ -587,14 +585,13 @@ interface VillageState {
   sellProduce: (pid: string, star: number, n: number) => void
   sellAllProduce: () => void
 
-  enhanceTry: () => void
-  enhanceSell: () => void
 }
 
 const initialRaw = load()
+const initialArc = dropArcade(initialRaw.items, initialRaw.coins)
 const initialRef = ensureWeaponRefund(
-  ensureFarm(ensureDaily(ensureWardrobe(ensureArcade(ensureBoard(ensureHouse(initialRaw.items)))))),
-  initialRaw.coins,
+  ensureFarm(ensureDaily(ensureWardrobe(ensureBoard(ensureHouse(initialArc.items))))),
+  initialArc.coins,
 )
 const initialItems = initialRef.items
 const initial = { coins: initialRef.coins, items: initialItems, homework: initialRaw.homework }
@@ -614,7 +611,6 @@ export const useVillage = create<VillageState>((set, get) => {
     homework: initial.homework,
     session: null,
     cloud: 'local',
-    arcadeLocked: false,
     mission: null,
     avatar: avatarOf(initial.items),
     rideOn: true,
@@ -656,7 +652,6 @@ export const useVillage = create<VillageState>((set, get) => {
     evolveFx: null,
     quiz: null,
     msg: null,
-    enhanceFx: null,
 
     setHomework: (text) => {
       save(get().coins, get().items, text)
@@ -994,14 +989,20 @@ export const useVillage = create<VillageState>((set, get) => {
     },
 
     hydrateFromCloud: (rawCoins, items) => {
+      const arc = dropArcade(items, rawCoins)
+      if (arc.gain > 0 && arc.gain !== arcadeNote) {
+        arcadeNote = arc.gain
+        setTimeout(() => get().setNotice(`🎰 여의주 강화 게임이 없어졌어요.
+강화해 둔 +${arc.level} 여의주를 팔아서 엽전 ${arc.gain}개를 받았어요 💰`), 600)
+      }
       const ref = ensureWeaponRefund(
         ensureFarm(
           ensureDaily(
-            ensureWardrobe(ensureArcade(ensureBoard(ensureHouse(items)))),
+            ensureWardrobe(ensureBoard(ensureHouse(arc.items))),
             get().classQuestions,
           ),
         ),
-        rawCoins,
+        arc.coins,
       )
       const merged = ref.items
       const coins = ref.coins
@@ -1037,7 +1038,6 @@ export const useVillage = create<VillageState>((set, get) => {
     setCloud: (cloud) => set({ cloud }),
     setClassConfig: (cfg) =>
       set((s) => ({
-        arcadeLocked: cfg.arcadeEnabled === undefined ? s.arcadeLocked : !cfg.arcadeEnabled,
         mission: cfg.mission === undefined ? s.mission : cfg.mission,
         classQuestions: cfg.questions === undefined ? s.classQuestions : cfg.questions,
         classLunch: cfg.lunch === undefined ? s.classLunch : cfg.lunch,
@@ -1143,7 +1143,6 @@ export const useVillage = create<VillageState>((set, get) => {
       const fixed: Record<string, string> = {
         house: '우리 집은 지울 수 없어요',
         board: '게시판은 지울 수 없어요',
-        arcade: '강화대는 지울 수 없어요',
         wardrobe: '옷장은 지울 수 없어요',
       }
       if (it && fixed[it.type]) {
@@ -1538,82 +1537,6 @@ export const useVillage = create<VillageState>((set, get) => {
         get().coins + total,
       )
       get().flash(`창고의 ${count}개를 모두 팔았어요! +${total} 엽전`)
-    },
-
-    /* ---------- 여의주 강화 게임 ---------- */
-
-    enhanceTry: () => {
-      const { items, coins } = get()
-      if (get().arcadeLocked) {
-        get().flash('강화 게임은 지금 잠겨 있어요')
-        return
-      }
-      const arc = items.find((i) => i.type === 'arcade')
-      if (!arc?.enh) return
-      const today = dateKey()
-      // 날짜 바뀌면 일일 카운트 리셋
-      let e = arc.enh.day === today ? arc.enh : { ...arc.enh, day: today, used: 0, net: 0 }
-
-      const step = enhanceStep(e.level)
-      if (!step) {
-        get().flash('이미 최고 레벨이에요')
-        return
-      }
-      if (e.used >= ENHANCE_DAILY_LIMIT) {
-        get().flash('오늘은 여기까지! 내일 또 도전해요')
-        return
-      }
-      if (coins < step.cost) {
-        get().flash(`${step.cost} 엽전이 필요해요`)
-        return
-      }
-
-      const success = Math.random() < step.chance
-      const before = e.level
-      const after = success
-        ? e.level + 1
-        : Math.max(0, e.level + step.onFail)
-
-      e = { ...e, level: after, used: e.used + 1, net: e.net - step.cost }
-
-      commit(
-        items.map((i) => (i.type === 'arcade' ? { ...i, enh: e } : i)),
-        coins - step.cost,
-      )
-      set((s) => ({
-        enhanceFx: { n: (s.enhanceFx?.n ?? 0) + 1, ok: success, from: before, to: after },
-      }))
-      get().flash(
-        success
-          ? `강화 성공! +${before} → +${after} ✨`
-          : after === before
-            ? `강화 실패… +${before} 유지`
-            : `강화 실패… +${before} → +${after}`,
-      )
-    },
-
-    enhanceSell: () => {
-      const { items, coins } = get()
-      const arc = items.find((i) => i.type === 'arcade')
-      if (!arc?.enh) return
-      const price = enhanceSell(arc.enh.level)
-      if (price <= 0) {
-        get().flash('강화된 여의주가 없어요')
-        return
-      }
-      const today = dateKey()
-      const sameDay = arc.enh.day === today
-      const e: EnhanceState = {
-        level: 0,
-        day: today,
-        used: sameDay ? arc.enh.used : 0,
-        net: (sameDay ? arc.enh.net : 0) + price,
-      }
-      commit(
-        items.map((i) => (i.type === 'arcade' ? { ...i, enh: e } : i)),
-        coins + price,
-      )
-      get().flash(`+${arc.enh.level} 여의주 판매! +${price} 엽전`)
     },
   }
 })
